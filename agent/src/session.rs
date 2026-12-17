@@ -25,7 +25,7 @@ pub struct Session {
 
 impl Session {
     pub fn new(id: SessionId, registry: Arc<Registry>) -> Self {
-        let key = format!("kishi-{}", crate::auth::chatgpt::random_b64(12));
+        let key = format!("ki-{}", crate::auth::chatgpt::random_b64(12));
         Self { id, registry, history: Vec::new(), key, scripted: None, asked: false }
     }
 

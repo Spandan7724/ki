@@ -4,7 +4,7 @@
 source "$(dirname "$0")/lib.sh"
 test_window
 run_state() { # NAME SCRIPT POINTER SELECTION
-  KISHI_SCRIPT=$ROOT/tests/fixtures/$2 KISHI_POINTER=$3 KISHI_DEBUG=1 "$DEV" dev "$4" 2>>/tmp/kishi-work/states.log &
+  KI_SCRIPT=$ROOT/tests/fixtures/$2 KI_POINTER=$3 KI_DEBUG=1 "$DEV" dev "$4" 2>>/tmp/ki-work/states.log &
   DEV_PID=$!
   for _ in $(seq 40); do layer_up && break; sleep 0.1; done
   sleep 0.3
@@ -23,4 +23,4 @@ keys -k Return; sleep 1; shot error-line; close_state
 wl-copy --primary --clear 2>/dev/null
 run_state empty explain.json 500,200 ""
 shot empty-selection; keys -k Return; sleep 0.4; shot empty-enter-does-nothing; close_state
-grep -c "ask sent" /tmp/kishi-work/states.log
+grep -c "ask sent" /tmp/ki-work/states.log

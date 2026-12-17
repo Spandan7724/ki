@@ -8,7 +8,7 @@ use gpui::{
     Subscription, Task, TextRun, Window, WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowKind, WindowOptions, actions, canvas, div,
     hsla, point, prelude::*, px,
 };
-use kishi_agent::{AgentCommand, AgentEvent, AskRequest, ModelRef, ProjectContext, Selection};
+use ki_agent::{AgentCommand, AgentEvent, AskRequest, ModelRef, ProjectContext, Selection};
 
 use super::input::{InputEvent, TextInput};
 use super::markdown::{self, Block, Span};
@@ -25,9 +25,9 @@ mod settings_view;
 #[cfg(test)]
 mod tests;
 
-actions!(kishi_popup, [Submit, ReplaceSelection, Close, OpenSettings, Detach, Up, Down]);
+actions!(ki_popup, [Submit, ReplaceSelection, Close, OpenSettings, Detach, Up, Down]);
 
-const CONTEXT: &str = "KishiPopup";
+const CONTEXT: &str = "KiPopup";
 
 pub fn bind_keys(cx: &mut App) {
     let c = Some(CONTEXT);
@@ -230,7 +230,7 @@ impl Popup {
         };
         // A level saved for another model would fail every ask; fall back to the default.
         let effort = config.effort.filter(|e| e != "default").filter(|e| {
-            let ok = kishi_agent::models::model_efforts(&kishi_agent::models::load_cache(), &model.provider, &model.model)
+            let ok = ki_agent::models::model_efforts(&ki_agent::models::load_cache(), &model.provider, &model.model)
                 .is_none_or(|levels| levels.contains(e));
             if !ok {
                 crate::debug!("effort {e} isn't offered for {model}; sending the default");
@@ -579,7 +579,7 @@ fn catcher_options(capture: &Capture) -> WindowOptions {
         Size::new(px(m.width), px(m.height)),
         point(px(0.), px(0.)),
         WindowKind::LayerShell(LayerShellOptions {
-            namespace: "kishi-outside".into(),
+            namespace: "ki-outside".into(),
             layer: Layer::Top,
             anchor: Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT,
             keyboard_interactivity: KeyboardInteractivity::None,
@@ -597,7 +597,7 @@ fn layer_options(placement: &Placement, keyboard: KeyboardInteractivity) -> Wind
         (Anchor::TOP | Anchor::LEFT, (px((placement.edge - SHADOW_PAD).max(0.)), px(0.), px(0.), px((placement.left - SHADOW_PAD).max(0.))))
     };
     WindowKind::LayerShell(LayerShellOptions {
-        namespace: "kishi".into(),
+        namespace: "ki".into(),
         layer: Layer::Overlay,
         anchor,
         margin: Some(margin),
@@ -671,7 +671,7 @@ fn options(size: Size<gpui::Pixels>, origin: gpui::Point<gpui::Pixels>, kind: Wi
     WindowOptions {
         titlebar: None,
         window_bounds: Some(WindowBounds::Windowed(Bounds { origin, size })),
-        app_id: Some("kishi".into()),
+        app_id: Some("ki".into()),
         window_background: WindowBackgroundAppearance::Transparent,
         kind,
         ..Default::default()
@@ -718,7 +718,7 @@ pub fn open_with(cx: &mut App, capture: Capture, received: Option<Instant>, star
                 p
             })
         })
-        .map_err(|e| eprintln!("kishi: couldn't open the popup: {e:#}"))
+        .map_err(|e| eprintln!("ki: couldn't open the popup: {e:#}"))
         .ok()?;
     // The catcher comes second so it doesn't delay the popup's first frame.
     #[cfg(target_os = "linux")]
@@ -727,7 +727,7 @@ pub fn open_with(cx: &mut App, capture: Capture, received: Option<Instant>, star
         let _ = handle.update(cx, |p, _, _| p.catcher = Some(c));
     }
     // Windows doesn't let a background app take focus by showing a window: the hotkey
-    // doesn't count as input to kishi.
+    // doesn't count as input to ki.
     #[cfg(windows)]
     let _ = handle.update(cx, |_, window, _| {
         if let Some(hwnd) = hwnd(window) {
@@ -738,10 +738,10 @@ pub fn open_with(cx: &mut App, capture: Capture, received: Option<Instant>, star
     let _ = handle.update(cx, |p, window, cx| p.detect_project(detect_input, window, cx));
     POPUP_OPEN.store(true, Ordering::SeqCst);
     cx.global_mut::<AppState>().popup = Some(handle);
-    if let Some(received) = received.filter(|_| std::env::var_os("KISHI_DEBUG").is_some()) {
+    if let Some(received) = received.filter(|_| std::env::var_os("KI_DEBUG").is_some()) {
         handle
             .update(cx, |_, window, _| {
-                window.on_next_frame(move |_, _| eprintln!("kishi: command → first frame {:?}", received.elapsed()));
+                window.on_next_frame(move |_, _| eprintln!("ki: command → first frame {:?}", received.elapsed()));
             })
             .ok();
     }

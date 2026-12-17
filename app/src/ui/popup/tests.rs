@@ -2,9 +2,9 @@
 //! nothing visible is painted outside the card, whatever the text.
 
 use gpui::{Pixels, TestApp, TestAppWindow, point, size};
-use kishi_agent::models::ProviderModels;
-use kishi_agent::providers::ModelInfo;
-use kishi_agent::{AgentEvent, DoneReason, ProjectContext, ProjectHow};
+use ki_agent::models::ProviderModels;
+use ki_agent::providers::ModelInfo;
+use ki_agent::{AgentEvent, DoneReason, ProjectContext, ProjectHow};
 
 use super::*;
 use crate::agent_bridge;

@@ -1,5 +1,5 @@
 //! Model lists: fetched on demand per provider (never in the background), merged and
-//! sorted, cached at `~/.cache/kishi/models.json` so settings opens instantly.
+//! sorted, cached at `~/.cache/ki/models.json` so settings opens instantly.
 
 use serde::{Deserialize, Serialize};
 

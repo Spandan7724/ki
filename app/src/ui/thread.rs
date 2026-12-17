@@ -1,6 +1,6 @@
 //! The conversation shown in one popup, updated from agent events.
 
-use kishi_agent::{AgentEvent, DoneReason, SessionId};
+use ki_agent::{AgentEvent, DoneReason, SessionId};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Exchange {

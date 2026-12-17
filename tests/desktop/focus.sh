@@ -5,15 +5,15 @@
 # Keystrokes are only sent when the test window is verified to be focused.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-BIN="$HERE/../../target/release/kishi"
-DEV="$HERE/../../target/release/kishi-dev"
-PROFILE=$(mktemp -d /tmp/kishi-focus-profile.XXXX)
+BIN="$HERE/../../target/release/ki"
+DEV="$HERE/../../target/release/ki-dev"
+PROFILE=$(mktemp -d /tmp/ki-focus-profile.XXXX)
 
 title_of() { hyprctl clients -j | python3 -c "import json,sys;[print(c['title']) for c in json.load(sys.stdin) if c['address']=='$1']"; }
 active() { hyprctl activewindow -j | python3 -c 'import json,sys;print(json.load(sys.stdin).get("address",""))'; }
 layer_up() { hyprctl layers -j | python3 -c '
 import json,sys
-up=any(s.get("namespace")=="kishi" for v in json.load(sys.stdin).values() for lvl in v["levels"].values() for s in lvl)
+up=any(s.get("namespace")=="ki" for v in json.load(sys.stdin).values() for lvl in v["levels"].values() for s in lvl)
 print("yes" if up else "no")'; }
 pass() { echo "PASS  $*"; }
 fail() { echo "FAIL  $*"; FAILED=1; }
@@ -47,7 +47,7 @@ case "$(title_of "$ADDR")" in "T|hello world|world|F|H") pass "before: selection
 
 # 2. Daemon
 if ! "$DEV" hide 2>/dev/null; then
-  KISHI_DEBUG=1 "$BIN" daemon 2>&1 | sed 's/^/  [app] /' & STARTED_DAEMON=1; sleep 1.5
+  KI_DEBUG=1 "$BIN" daemon 2>&1 | sed 's/^/  [app] /' & STARTED_DAEMON=1; sleep 1.5
 fi
 
 # 3. Open the popup over the test window

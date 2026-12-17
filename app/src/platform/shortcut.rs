@@ -1,4 +1,4 @@
-//! kishi's shortcut, independent of any desktop: modifiers plus one key, written as
+//! ki's shortcut, independent of any desktop: modifiers plus one key, written as
 //! `CTRL + Space` in config. Keys use XKB keysym names (`Space`, `Return`, `F5`, `K`), which
 //! Wayland compositors understand directly; other platforms map them.
 
@@ -36,7 +36,7 @@ impl Shortcut {
         Some(Shortcut { mods, key: key? })
     }
 
-    /// From a key press in kishi's own window. `None` for a lone modifier or a key a
+    /// From a key press in ki's own window. `None` for a lone modifier or a key a
     /// shortcut can't use.
     pub fn from_keystroke(ks: &gpui::Keystroke) -> Option<Self> {
         let m = ks.modifiers;

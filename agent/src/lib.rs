@@ -1,6 +1,6 @@
-//! kishi-agent: kishi's own agent, written from scratch. No UI dependency.
+//! ki-agent: ki's own agent, written from scratch. No UI dependency.
 //!
-//! The UI (or the `kishi ask` CLI) talks to it through [`Agent`]: it sends
+//! The UI (or the `ki ask` CLI) talks to it through [`Agent`]: it sends
 //! [`AgentCommand`]s and receives [`AgentEvent`]s through a callback. Each session runs on
 //! its own worker thread with blocking HTTP.
 
@@ -213,7 +213,7 @@ impl Agent {
         let registry = self.registry.clone();
         let sink = self.sink.clone();
         std::thread::Builder::new()
-            .name(format!("kishi-session-{id}"))
+            .name(format!("ki-session-{id}"))
             .spawn(move || {
                 let mut session = session::Session::new(id, registry);
                 while let Ok((request, cancel)) = rx.recv() {
@@ -225,7 +225,7 @@ impl Agent {
     }
 }
 
-/// kishi's data folders. `KISHI_HOME` overrides all three (used by tests).
+/// ki's data folders. `KI_HOME` overrides all three (used by tests).
 pub mod paths {
     use std::path::PathBuf;
 
@@ -233,9 +233,9 @@ pub mod paths {
         std::env::home_dir().unwrap_or_else(std::env::temp_dir)
     }
 
-    /// `KISHI_HOME/sub` when set, else the platform's folder for this kind of file.
+    /// `KI_HOME/sub` when set, else the platform's folder for this kind of file.
     fn dir(sub: &str, platform: impl FnOnce() -> PathBuf) -> PathBuf {
-        match std::env::var_os("KISHI_HOME") {
+        match std::env::var_os("KI_HOME") {
             Some(h) => PathBuf::from(h).join(sub),
             None => platform(),
         }
@@ -244,20 +244,20 @@ pub mod paths {
     /// An absolute path from `var`, or `fallback` under the home folder.
     #[cfg(not(any(target_os = "macos", windows)))]
     fn xdg(var: &str, fallback: &str) -> PathBuf {
-        std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home().join(fallback)).join("kishi")
+        std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home().join(fallback)).join("ki")
     }
 
     #[cfg(windows)]
     fn known(var: &str, fallback: &str) -> PathBuf {
-        std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home().join(fallback)).join("kishi")
+        std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home().join(fallback)).join("ki")
     }
 
-    /// Linux and BSD: `~/.config/kishi`. macOS: `~/Library/Application Support/kishi`.
-    /// Windows: `%APPDATA%\kishi`.
+    /// Linux and BSD: `~/.config/ki`. macOS: `~/Library/Application Support/ki`.
+    /// Windows: `%APPDATA%\ki`.
     pub fn config_dir() -> PathBuf {
         dir("config", || {
             #[cfg(target_os = "macos")]
-            return home().join("Library/Application Support/kishi");
+            return home().join("Library/Application Support/ki");
             #[cfg(windows)]
             return known("APPDATA", "AppData\\Roaming");
             #[cfg(not(any(target_os = "macos", windows)))]
@@ -265,12 +265,12 @@ pub mod paths {
         })
     }
 
-    /// Linux and BSD: `~/.local/share/kishi`. macOS: `~/Library/Application Support/kishi`.
-    /// Windows: `%LOCALAPPDATA%\kishi`.
+    /// Linux and BSD: `~/.local/share/ki`. macOS: `~/Library/Application Support/ki`.
+    /// Windows: `%LOCALAPPDATA%\ki`.
     pub fn data_dir() -> PathBuf {
         dir("data", || {
             #[cfg(target_os = "macos")]
-            return home().join("Library/Application Support/kishi");
+            return home().join("Library/Application Support/ki");
             #[cfg(windows)]
             return known("LOCALAPPDATA", "AppData\\Local");
             #[cfg(not(any(target_os = "macos", windows)))]
@@ -278,12 +278,12 @@ pub mod paths {
         })
     }
 
-    /// Linux and BSD: `~/.cache/kishi`. macOS: `~/Library/Caches/kishi`.
-    /// Windows: `%LOCALAPPDATA%\kishi\cache`.
+    /// Linux and BSD: `~/.cache/ki`. macOS: `~/Library/Caches/ki`.
+    /// Windows: `%LOCALAPPDATA%\ki\cache`.
     pub fn cache_dir() -> PathBuf {
         dir("cache", || {
             #[cfg(target_os = "macos")]
-            return home().join("Library/Caches/kishi");
+            return home().join("Library/Caches/ki");
             #[cfg(windows)]
             return known("LOCALAPPDATA", "AppData\\Local").join("cache");
             #[cfg(not(any(target_os = "macos", windows)))]
@@ -294,7 +294,7 @@ pub mod paths {
 
 #[doc(hidden)]
 pub fn debug_enabled() -> bool {
-    std::env::var_os("KISHI_DEBUG").is_some()
+    std::env::var_os("KI_DEBUG").is_some()
 }
 
 /// Seconds within the current minute, to the microsecond: debug lines from the app and
@@ -308,6 +308,6 @@ pub fn debug_stamp() -> String {
 #[macro_export]
 macro_rules! debug {
     ($($t:tt)*) => {
-        if $crate::debug_enabled() { eprintln!("kishi: [{}] {}", $crate::debug_stamp(), format!($($t)*)); }
+        if $crate::debug_enabled() { eprintln!("ki: [{}] {}", $crate::debug_stamp(), format!($($t)*)); }
     };
 }

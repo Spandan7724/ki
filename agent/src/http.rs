@@ -1,4 +1,4 @@
-//! Blocking HTTP with ureq + rustls: kishi's User-Agent, retries for 429/5xx/connection
+//! Blocking HTTP with ureq + rustls: ki's User-Agent, retries for 429/5xx/connection
 //! errors (at most 2, with backoff and `retry-after`), streaming bodies, and errors
 //! reduced to one line.
 
@@ -12,7 +12,7 @@ use serde_json::Value;
 use crate::{Error, Result};
 
 pub fn user_agent() -> String {
-    format!("kishi/{}", crate::VERSION)
+    format!("ki/{}", crate::VERSION)
 }
 
 static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
@@ -186,9 +186,9 @@ fn sleep_unless_cancelled(d: Duration, cancel: Option<&AtomicBool>) -> bool {
 }
 
 /// Backoff for retry `n` (0-based) when the server gives no `retry-after`.
-/// `KISHI_HTTP_BACKOFF_MS` overrides the base (tests use a few ms).
+/// `KI_HTTP_BACKOFF_MS` overrides the base (tests use a few ms).
 fn backoff(n: u32) -> Duration {
-    let base: u64 = std::env::var("KISHI_HTTP_BACKOFF_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(600);
+    let base: u64 = std::env::var("KI_HTTP_BACKOFF_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(600);
     Duration::from_millis(base * 2u64.pow(n))
 }
 

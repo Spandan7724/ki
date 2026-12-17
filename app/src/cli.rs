@@ -1,19 +1,19 @@
-//! `kishi-dev ask` and `kishi-dev models`, for tests and the eval.
+//! `ki-dev ask` and `ki-dev models`, for tests and the eval.
 
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Result, bail};
-use kishi_agent::{Agent, AgentCommand, AgentEvent, AskRequest, DoneReason, ModelRef, ProjectContext, ProjectHow, Registry, Selection, models};
+use ki_agent::{Agent, AgentCommand, AgentEvent, AskRequest, DoneReason, ModelRef, ProjectContext, ProjectHow, Registry, Selection, models};
 
 use crate::config::Config;
 
 /// The registry with the user's custom providers, and the scripted provider when
-/// `KISHI_SCRIPT` (or `--script`) is set.
+/// `KI_SCRIPT` (or `--script`) is set.
 pub fn registry(config: &Config, script: Option<PathBuf>) -> Arc<Registry> {
     let reg = Registry::system(&config.providers);
-    let script = script.or_else(|| std::env::var_os("KISHI_SCRIPT").map(PathBuf::from));
+    let script = script.or_else(|| std::env::var_os("KI_SCRIPT").map(PathBuf::from));
     reg.set_script(script);
     Arc::new(reg)
 }
@@ -39,7 +39,7 @@ struct AskArgs {
 }
 
 const ASK_USAGE: &str =
-    "usage: kishi-dev ask [--selection TEXT] [--root DIR | --recent DIR] [--model PROVIDER/MODEL] [--effort LEVEL] [--script FILE] [QUESTION]";
+    "usage: ki-dev ask [--selection TEXT] [--root DIR | --recent DIR] [--model PROVIDER/MODEL] [--effort LEVEL] [--script FILE] [QUESTION]";
 
 fn parse_ask(args: &[String]) -> Result<AskArgs> {
     let mut a = AskArgs { selection: None, root: None, recent: false, model: None, effort: None, script: None, question: String::new() };
@@ -67,7 +67,7 @@ fn parse_ask(args: &[String]) -> Result<AskArgs> {
     Ok(a)
 }
 
-/// `kishi-dev ask [--selection T] [--root DIR | --recent DIR] [--model P/M] [--effort E] [--script F] QUESTION`
+/// `ki-dev ask [--selection T] [--root DIR | --recent DIR] [--model P/M] [--effort E] [--script F] QUESTION`
 ///
 /// `--recent` attaches the folder as a project the learner worked in a few minutes ago.
 ///
@@ -141,7 +141,7 @@ pub fn ask(args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// `kishi-dev models [PROVIDER]`
+/// `ki-dev models [PROVIDER]`
 pub fn models(args: &[String]) -> Result<()> {
     let config = Config::load();
     let reg = registry(&config, None);
@@ -172,7 +172,7 @@ pub fn models(args: &[String]) -> Result<()> {
     Ok(())
 }
 
-pub fn open_url(url: &str) -> kishi_agent::Result<()> {
+pub fn open_url(url: &str) -> ki_agent::Result<()> {
     #[cfg(target_os = "macos")]
     let mut cmd = std::process::Command::new("open");
     // Not `cmd /C start`: cmd would split the URL at every `&`.
@@ -189,7 +189,7 @@ pub fn open_url(url: &str) -> kishi_agent::Result<()> {
         .stderr(std::process::Stdio::null())
         .spawn()
         .map(|_| ())
-        .map_err(|e| kishi_agent::Error::new(format!("couldn't open the browser: {e}")))
+        .map_err(|e| ki_agent::Error::new(format!("couldn't open the browser: {e}")))
 }
 
 #[cfg(test)]

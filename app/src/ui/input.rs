@@ -13,9 +13,9 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use super::theme::*;
 
-actions!(kishi_input, [Backspace, Delete, Left, Right, SelectLeft, SelectRight, SelectAll, Home, End, Paste, Cut, Copy, DeleteWordLeft]);
+actions!(ki_input, [Backspace, Delete, Left, Right, SelectLeft, SelectRight, SelectAll, Home, End, Paste, Cut, Copy, DeleteWordLeft]);
 
-pub const CONTEXT: &str = "KishiInput";
+pub const CONTEXT: &str = "KiInput";
 
 pub fn bind_keys(cx: &mut App) {
     let c = Some(CONTEXT);
@@ -210,7 +210,7 @@ impl TextInput {
         crate::debug!(
             "paste: clipboard {}",
             match &item {
-                None => "has nothing kishi can read".to_string(),
+                None => "has nothing ki can read".to_string(),
                 Some(i) => i.text().map_or("has no text".to_string(), |t| format!("has {} chars", t.chars().count())),
             }
         );

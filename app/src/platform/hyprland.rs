@@ -33,7 +33,7 @@ impl Desktop for Hyprland {
         *ACTIVE.lock().unwrap() = active_address();
         watch_events(move || {
             if let Err(e) = apply(&shortcut(), true) {
-                eprintln!("kishi: {e:#}");
+                eprintln!("ki: {e:#}");
             }
         });
         // The first event reports the selection that already existed: its window is unknown.
@@ -58,7 +58,7 @@ impl Desktop for Hyprland {
 /// Longest selection kept; anything longer is cut.
 const MAX_SELECTION_CHARS: usize = 20_000;
 
-/// Log a failing helper tool once per process (with `KISHI_DEBUG`), so a missing
+/// Log a failing helper tool once per process (with `KI_DEBUG`), so a missing
 /// `wl-paste` or `hyprctl` doesn't flood the log; the popup works without them.
 fn note_failure(cmd: &str, why: &str) {
     static SEEN: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
@@ -107,8 +107,8 @@ fn capture() -> Capture {
     let monitors = thread::spawn(|| json("hyprctl", &["monitors", "-j"]));
     let cursor = json("hyprctl", &["cursorpos", "-j"]);
 
-    // KISHI_POINTER=x,y places the popup as if the pointer were there (tests).
-    let forced = std::env::var("KISHI_POINTER").ok().and_then(|v| {
+    // KI_POINTER=x,y places the popup as if the pointer were there (tests).
+    let forced = std::env::var("KI_POINTER").ok().and_then(|v| {
         let (x, y) = v.split_once(',')?;
         Some((x.trim().parse().ok()?, y.trim().parse().ok()?))
     });
@@ -151,14 +151,14 @@ fn active_address() -> Option<String> {
     json("hyprctl", &["activewindow", "-j"])?.get("address")?.as_str().map(str::to_string)
 }
 
-/// Is a kishi surface still mapped? Keys must not be sent while it holds the keyboard.
-fn kishi_layer_up() -> bool {
+/// Is a ki surface still mapped? Keys must not be sent while it holds the keyboard.
+fn ki_layer_up() -> bool {
     let Some(layers) = json("hyprctl", &["layers", "-j"]) else { return false };
     layers.as_object().is_some_and(|monitors| {
         monitors.values().any(|m| {
             m["levels"]
                 .as_object()
-                .is_some_and(|levels| levels.values().any(|l| l.as_array().is_some_and(|a| a.iter().any(|s| s["namespace"] == "kishi"))))
+                .is_some_and(|levels| levels.values().any(|l| l.as_array().is_some_and(|a| a.iter().any(|s| s["namespace"] == "ki"))))
         })
     })
 }
@@ -185,7 +185,7 @@ fn paste_into(source: Option<&WindowInfo>, text: &str) -> anyhow::Result<()> {
     child.stdin.take().context("wl-copy stdin")?.write_all(text.as_bytes())?;
     child.wait()?;
     let Some(source) = source else { bail!("no source window was captured; the text is on the clipboard") };
-    if !wait_until(Duration::from_millis(300), || !kishi_layer_up()) {
+    if !wait_until(Duration::from_millis(300), || !ki_layer_up()) {
         bail!("the popup didn't close in time; not sending keys");
     }
     if !wait_until(Duration::from_millis(300), || active_address().as_deref() == Some(source.address.as_str())) {
@@ -208,12 +208,12 @@ fn paste_into(source: Option<&WindowInfo>, text: &str) -> anyhow::Result<()> {
 
 // ---------------------------------------------------------------- desktop integration
 //
-// kishi's shortcut and blur rule are applied to the running Hyprland session with
+// ki's shortcut and blur rule are applied to the running Hyprland session with
 // `hyprctl eval`, never written to the user's config. A reload drops them, so a reader on
 // Hyprland's event socket re-applies them on `configreloaded`.
 
-/// Marks kishi's own bind, so it can be found again in `hyprctl binds -j`.
-const BIND_DESCRIPTION: &str = "kishi";
+/// Marks ki's own bind, so it can be found again in `hyprctl binds -j`.
+const BIND_DESCRIPTION: &str = "ki";
 
 const MODS: [(&str, u32); 4] = [("SHIFT", 1), ("CTRL", 4), ("ALT", 8), ("SUPER", 64)];
 
@@ -255,12 +255,12 @@ fn mods_of(mask: u32) -> Mods {
     Mods { shift: mask & 1 != 0, ctrl: mask & 4 != 0, alt: mask & 8 != 0, super_: mask & 64 != 0 }
 }
 
-/// The bind calls the global Lua function `kishi_toggle`, which runs `kishi`. Tests
+/// The bind calls the global Lua function `ki_toggle`, which runs `ki`. Tests
 /// call the same function with `hyprctl eval`, because Hyprland ignores binds for
 /// virtual-keyboard input, so a key press can't be simulated.
 fn lua_bind(shortcut: &str, exe: &str) -> String {
     format!(
-        "kishi_toggle = function() hl.dispatch(hl.dsp.exec_cmd({})) end; hl.bind({}, kishi_toggle, {{ description = {} }})",
+        "ki_toggle = function() hl.dispatch(hl.dsp.exec_cmd({})) end; hl.bind({}, ki_toggle, {{ description = {} }})",
         lua_str(&shell_word(exe)),
         lua_str(shortcut),
         lua_str(BIND_DESCRIPTION)
@@ -274,17 +274,17 @@ fn lua_unbind(shortcut: &str) -> String {
 /// The blur rule for the popup's namespace. `force` creates it even if this Lua state
 /// already made one (after a config reload, which drops rules).
 fn lua_blur_rule(force: bool) -> String {
-    let rule = "hl.layer_rule({ match = { namespace = \"^kishi$\" }, blur = true, ignore_alpha = 0.5, no_anim = true })";
-    let outside = "hl.layer_rule({ match = { namespace = \"^kishi-outside$\" }, no_anim = true })";
+    let rule = "hl.layer_rule({ match = { namespace = \"^ki$\" }, blur = true, ignore_alpha = 0.5, no_anim = true })";
+    let outside = "hl.layer_rule({ match = { namespace = \"^ki-outside$\" }, no_anim = true })";
     if force {
-        format!("kishi_blur = {rule}; kishi_outside = {outside}")
+        format!("ki_blur = {rule}; ki_outside = {outside}")
     } else {
-        format!("if kishi_blur == nil then kishi_blur = {rule}; kishi_outside = {outside} else kishi_blur:set_enabled(true) end")
+        format!("if ki_blur == nil then ki_blur = {rule}; ki_outside = {outside} else ki_blur:set_enabled(true) end")
     }
 }
 
 fn lua_disable_blur() -> &'static str {
-    "if kishi_blur ~= nil then kishi_blur:set_enabled(false) end"
+    "if ki_blur ~= nil then ki_blur:set_enabled(false) end"
 }
 
 /// Run Lua in the live Hyprland session.
@@ -325,7 +325,7 @@ fn binds() -> Vec<Bind> {
         .collect()
 }
 
-/// Who already owns this combination (not counting kishi's own bind).
+/// Who already owns this combination (not counting ki's own bind).
 fn conflict(shortcut: &str, binds: &[Bind]) -> Option<String> {
     let s = Shortcut::parse(shortcut)?;
     let mask = modmask(s.mods);
@@ -335,7 +335,7 @@ fn conflict(shortcut: &str, binds: &[Bind]) -> Option<String> {
         .map(|b| if b.description.is_empty() { b.dispatcher.clone() } else { b.description.clone() })
 }
 
-/// Remove every runtime bind kishi made (found by its description).
+/// Remove every runtime bind ki made (found by its description).
 fn unbind_all(binds: &[Bind]) {
     for b in binds.iter().filter(|b| b.description == BIND_DESCRIPTION) {
         let _ = eval(&lua_unbind(&Shortcut { mods: mods_of(b.mask), key: b.key.clone() }.text()));
@@ -414,22 +414,22 @@ mod tests {
     #[test]
     fn lua_strings_are_escaped() {
         assert_eq!(lua_str(r#"a"b\c"#), r#""a\"b\\c""#);
-        let l = lua_bind("CTRL + Space", "/home/u/it's here/kishi");
+        let l = lua_bind("CTRL + Space", "/home/u/it's here/ki");
         assert_eq!(
             l,
-            r#"kishi_toggle = function() hl.dispatch(hl.dsp.exec_cmd("'/home/u/it'\\''s here/kishi'")) end; hl.bind("CTRL + Space", kishi_toggle, { description = "kishi" })"#
+            r#"ki_toggle = function() hl.dispatch(hl.dsp.exec_cmd("'/home/u/it'\\''s here/ki'")) end; hl.bind("CTRL + Space", ki_toggle, { description = "ki" })"#
         );
         assert_eq!(lua_unbind("CTRL + Space"), r#"hl.unbind("CTRL + Space")"#);
-        assert!(lua_blur_rule(false).starts_with("if kishi_blur == nil"));
+        assert!(lua_blur_rule(false).starts_with("if ki_blur == nil"));
         assert!(lua_blur_rule(true).contains("blur = true, ignore_alpha = 0.5, no_anim = true"));
     }
 
     #[test]
     fn conflicts() {
         let b = |mask, key: &str, d: &str| Bind { mask, key: key.into(), description: d.into(), dispatcher: "exec".into() };
-        let binds = vec![b(64, "Space", "launcher"), b(4, "Space", "kishi"), b(8, "space", "")];
+        let binds = vec![b(64, "Space", "launcher"), b(4, "Space", "ki"), b(8, "space", "")];
         assert_eq!(conflict("SUPER + Space", &binds).as_deref(), Some("launcher"));
-        assert_eq!(conflict("CTRL + Space", &binds), None, "kishi's own bind isn't a conflict");
+        assert_eq!(conflict("CTRL + Space", &binds), None, "ki's own bind isn't a conflict");
         assert_eq!(conflict("ALT + Space", &binds).as_deref(), Some("exec"));
         assert_eq!(conflict("CTRL + SHIFT + Space", &binds), None);
     }

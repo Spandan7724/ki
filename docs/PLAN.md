@@ -3,10 +3,10 @@
 > Part of the project docs: [PROJECT.md](PROJECT.md) explains the project and its
 > decisions, [TODO.md](TODO.md) is the work list, [PROVIDERS.md](PROVIDERS.md) holds the validated
 > provider facts, [HANDOFF.md](HANDOFF.md) is the current state. **All paths in these docs are relative to the repository root**
-> (`~/code/kishi`), not to `docs/`.
+> (`~/code/ki`), not to `docs/`.
 >
-> **Name: kishi.** It is used for the binary, socket, config folder, layer-shell namespace
-> and `KISHI_` environment variables. It never appears in the UI.
+> **Name: ki.** It is used for the binary, socket, config folder, layer-shell namespace
+> and `KI_` environment variables. It never appears in the UI.
 
 ## 1. What this is
 
@@ -59,7 +59,7 @@ approved. The GPUI app should match it.
 | Persistence | None in v1. An in-memory session per popup, discarded on close |
 | Agent | **Native Rust, written from scratch** (crate `agent`): our own session loop, providers and tools. No mu, no Bun, no SDKs |
 | Providers | Three wire formats: Anthropic Messages, OpenAI Responses, OpenAI Chat Completions. Built-ins: Anthropic, OpenAI, **ChatGPT plan** (official Sign in with ChatGPT), **OpenCode Go**, Gemini, **Inception**, plus OpenAI-compatible providers once validated. All are validated against official docs (PROVIDERS.md). **Any OpenAI-compatible endpoint can be added from settings** (name, base URL, key); no code change or config editing needed |
-| Setup | **No terminal and no config editing after install.** kishi sets itself up: a systemd user service starts it at login, and it applies its own keybind and blur rule to the running Hyprland session (`hyprctl eval`) every time it starts, re-applying them after a Hyprland config reload. The user's Hyprland config files are never touched. First run shows a setup card (shortcut, model, start at login). See §9.1 |
+| Setup | **No terminal and no config editing after install.** ki sets itself up: a systemd user service starts it at login, and it applies its own keybind and blur rule to the running Hyprland session (`hyprctl eval`) every time it starts, re-applying them after a Hyprland config reload. The user's Hyprland config files are never touched. First run shows a setup card (shortcut, model, start at login). See §9.1 |
 | Keybind | **`Ctrl+Space`** by default (decided 2026-12-01), changeable in settings by pressing a new combination |
 | Tools | Our own read-only tools scoped to the project folder, plus `propose_replacement` |
 | Model | Chosen by the user in a settings view; no default. Keys in the system keyring (or `api_key_cmd` / env var); ChatGPT plan via browser sign-in |
@@ -69,11 +69,11 @@ approved. The GPUI app should match it.
 ## 4. Interaction spec
 
 ### Opening
-- The keybind (default **`Ctrl+Space`**, changeable in settings) runs `kishi` (no
+- The keybind (default **`Ctrl+Space`**, changeable in settings) runs `ki` (no
   arguments), which toggles the popup and starts the app first if it isn't running.
-  kishi registers it itself in the running Hyprland session (§9.1); the user never
+  ki registers it itself in the running Hyprland session (§9.1); the user never
   edits a config file. Hyprland binds don't tell left and right Ctrl apart, so either
-  Ctrl works. While kishi runs, Hyprland takes `Ctrl+Space` from every app (Zed uses it
+  Ctrl works. While ki runs, Hyprland takes `Ctrl+Space` from every app (Zed uses it
   for "show completions" and "git: stage all"); the user can pick another shortcut in
   settings.
 - The app captures, **at that moment**:
@@ -97,7 +97,7 @@ focused window (Hyprland's event socket). A selection is offered only if:
 - it hasn't been asked about yet. Highlighting again, even the same text, makes it new.
 - Dropping the quote with `Backspace` (input empty, before asking) counts as asked about.
 
-Without the data-control protocol, or in a one-off `kishi-dev dev` popup, the current
+Without the data-control protocol, or in a one-off `ki-dev dev` popup, the current
 selection is offered as is. Rules and tests: `app/src/platform/selection.rs`. Known by
 design: Zed copies every selection into the primary selection, including search matches,
 so text typed into Zed's search shows up as the selection; `Backspace` drops it.
@@ -146,7 +146,7 @@ ids, provider and project names end in "…". The headless UI tests enforce this
 - **`Add OpenAI-compatible endpoint`** (one line at the end of the list): `Enter` asks,
   one field at a time in the same input, for a name, the base URL (e.g.
   `https://api.groq.com/openai/v1`) and the key (masked; may be left empty for local
-  servers). kishi then calls `GET {base}/models`; if that works, the models appear
+  servers). ki then calls `GET {base}/models`; if that works, the models appear
   under the new provider. If it doesn't, the user can type a model id by hand. The
   provider is saved to `[[providers]]` in config (no secret), the key to the keyring.
   A custom provider line offers `edit` and `remove`.
@@ -175,10 +175,10 @@ ids, provider and project names end in "…". The headless UI tests enforce this
   no name, no logo. Choosing a model completes setup: the card comes back with
   `Start at login` selected (so it can still be turned on), and `Esc` then turns it into
   the normal popup.
-- **Opening kishi the first time:** the install step adds a `kishi` entry to the app
-  launcher (`~/.local/share/applications/kishi.desktop`, `Exec=` the installed binary's
+- **Opening ki the first time:** the install step adds a `ki` entry to the app
+  launcher (`~/.local/share/applications/ki.desktop`, `Exec=` the installed binary's
   absolute path with no arguments, which starts the daemon if needed). Opening it from the launcher shows the setup card. After
-  that, kishi starts at login and the shortcut works; the launcher entry just toggles
+  that, ki starts at login and the shortcut works; the launcher entry just toggles
   the popup.
 
 ### Not in v1
@@ -187,19 +187,19 @@ suggestions, themes.
 
 ## 5. Architecture: one native binary
 
-kishi is **pure Rust, one binary, one process**. There is no Bun, no mu and no second
+ki is **pure Rust, one binary, one process**. There is no Bun, no mu and no second
 process; everything is built from scratch in this repository. Two crates in one Cargo
 workspace:
 
 ```
-┌──────────────────────────── kishi (crate `app`, binary) ────────────────────────────┐
-│  `kishi` (open the popup) | `kishi daemon`      test hooks: separate `kishi-dev` bin │
+┌──────────────────────────── ki (crate `app`, binary) ────────────────────────────┐
+│  `ki` (open the popup) | `ki daemon`      test hooks: separate `ki-dev` bin │
 │  local socket (toggle/show/hide/quit)    platform: Desktop + Session (Hyprland 1st) │
 │  UI (GPUI): popup · quote · thread · input · footer · settings                      │
-│  config (~/.config/kishi/config.toml)                                               │
+│  config (~/.config/ki/config.toml)                                               │
 │        │  AgentCommand (ask / abort / close)        ▲  AgentEvent (delta / … / done) │
 │        ▼                                            │      (in-process channels)     │
-│  ┌──────────────── kishi-agent (crate `agent`, library, no GPUI) ─────────────────┐  │
+│  ┌──────────────── ki-agent (crate `agent`, library, no GPUI) ─────────────────┐  │
 │  │ session loop (≤ 8 turns) · teaching prompt · tools (read-only + replacement)   │  │
 │  │ providers: anthropic · openai_responses · openai_chat  (+ scripted, for tests)  │  │
 │  │ http (ureq, rustls) · sse parser · auth (API keys, ChatGPT sign-in) · models    │  │
@@ -208,12 +208,12 @@ workspace:
 ```
 
 - **`agent/` has no UI dependency.** It compiles and tests in seconds, without GPUI. It
-  can be driven headlessly (`kishi-dev ask …`), and it could later back other front ends.
-- **No user command line (decided 2026-12-02, session 3).** The shipped `kishi` accepts
+  can be driven headlessly (`ki-dev ask …`), and it could later back other front ends.
+- **No user command line (decided 2026-12-02, session 3).** The shipped `ki` accepts
   only no arguments (open the popup, starting the app if needed) and `daemon` (used by
-  the login service and that first start). Anything else prints "kishi has no command
+  the login service and that first start). Anything else prints "ki has no command
   line. Open it with your shortcut…" and exits 2. Test and troubleshooting hooks live in
-  `kishi-dev` (`app/src/bin/kishi-dev.rs`), which isn't installed (§11).
+  `ki-dev` (`app/src/bin/ki-dev.rs`), which isn't installed (§11).
 - **Concurrency without an async runtime:**
   - Each popup session runs on its own worker thread with blocking HTTP (`ureq` + rustls).
   - The UI sends `AgentCommand`s and receives `AgentEvent`s over channels; the UI side is
@@ -255,7 +255,7 @@ pub enum AgentEvent {
 
 - **Follow-ups reuse the session.** Its message history lives in the worker until
   `Close`.
-- **The same commands are exposed headlessly:** `kishi-dev ask` prints deltas to stdout and
+- **The same commands are exposed headlessly:** `ki-dev ask` prints deltas to stdout and
   `[replacement] …` / `[done …]` lines. It's used for live smoke tests and the M6
   evaluation.
 
@@ -409,7 +409,7 @@ The prompt is the core of the product; M6 tunes it against an evaluation set.
     surface down to stay clear of the bar
   - keyboard interactivity: `Exclusive` while open; it received keys in testing
   - **clicking outside (decided 2026-12-01, M2):** a second, fully transparent layer
-    surface (`kishi-outside`, Top layer, all edges anchored, keyboard `None`) covers the
+    surface (`ki-outside`, Top layer, all edges anchored, keyboard `None`) covers the
     monitor just below the popup; a click on it closes the popup. **Rejected:** on-demand
     keyboard plus closing on deactivation. The user's Hyprland has `follow_mouse = 1`,
     which moved keyboard focus away on a 5 px pointer move, closing the popup. Hyprland's
@@ -471,14 +471,14 @@ The prompt is the core of the product; M6 tunes it against an evaluation set.
 
   ```lua
   hl.layer_rule({
-      match = { namespace = "kishi" },
+      match = { namespace = "ki" },
       blur = true,
       ignore_alpha = 0.5,   -- blur only under the card, not its transparent shadow margin
       no_anim = true,       -- appear instantly
   })
   ```
 
-  Without blur the text behind shows through too strongly. kishi applies this rule
+  Without blur the text behind shows through too strongly. ki applies this rule
   itself at runtime (§9.1); the README lists it only for people who prefer to put it
   in their own config.
 
@@ -502,7 +502,7 @@ The prompt is the core of the product; M6 tunes it against an evaluation set.
 ## 9. Platform layer
 
 Two interfaces in `app/src/platform/mod.rs` (decided session 3), because the compositor
-and the way kishi starts vary independently:
+and the way ki starts vary independently:
 
 ```rust
 trait Desktop {   // the compositor or window system
@@ -512,7 +512,7 @@ trait Desktop {   // the compositor or window system
     fn keep_applied(&self, shortcut: Box<dyn Fn() -> String + Send>);  // e.g. after a reload
     fn remove(&self) -> Vec<String>;
 }
-trait Session {   // how kishi starts
+trait Session {   // how ki starts
     fn start_at_login_available(&self) -> bool;
     fn start_at_login(&self) -> bool;
     fn set_start_at_login(&self, on: bool) -> Result<()>;
@@ -587,27 +587,27 @@ Everything here lives in `app/src/platform/hyprland.rs` (keybind, blur, reload e
 and `app/src/platform/autostart.rs` (systemd service, launcher entry).
 
 - **Start at login: a systemd user service.** The user's Hyprland runs under uwsm and
-  `graphical-session.target` is active, so kishi writes
-  `~/.config/systemd/user/kishi.service` (`ExecStart=%h/.local/bin/kishi daemon`,
+  `graphical-session.target` is active, so ki writes
+  `~/.config/systemd/user/ki.service` (`ExecStart=%h/.local/bin/ki daemon`,
   `Restart=on-failure`, `WantedBy=graphical-session.target`,
   `PartOf=graphical-session.target`) and runs `systemctl --user enable` on it. Turning
   "Start at login" off in settings disables it. No `exec-once` line is needed.
   If `graphical-session.target` isn't active (Hyprland without uwsm), the settings line
   says so in one line and the README's manual line is the fallback.
 - **Keybind and blur: applied to the running session, never written to config.** On
-  every daemon start, kishi runs:
+  every daemon start, ki runs:
 
   ```lua
-  kishi_toggle = function() hl.dispatch(hl.dsp.exec_cmd("/home/<you>/.local/bin/kishi")) end
-  hl.bind("CTRL + Space", kishi_toggle, { description = "kishi" })
-  kishi_blur = hl.layer_rule({ match = { namespace = "^kishi$" }, blur = true, ignore_alpha = 0.5, no_anim = true })
+  ki_toggle = function() hl.dispatch(hl.dsp.exec_cmd("/home/<you>/.local/bin/ki")) end
+  hl.bind("CTRL + Space", ki_toggle, { description = "ki" })
+  ki_blur = hl.layer_rule({ match = { namespace = "^ki$" }, blur = true, ignore_alpha = 0.5, no_anim = true })
   ```
 
   through `hyprctl eval '<lua>'` (the shortcut comes from config; the command is the
   installed binary's absolute path, shell-quoted, from `app_exe()`). Changing the
   shortcut in settings removes the old runtime bind and adds the new one (removal
   verified in M3, below).
-- **Surviving a Hyprland reload.** `hyprctl reload` drops runtime binds and rules. kishi
+- **Surviving a Hyprland reload.** `hyprctl reload` drops runtime binds and rules. ki
   keeps one blocking reader on Hyprland's event socket
   (`$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock`) and re-applies
   both when it sees the config-reloaded event (`configreloaded>>`, verified in M3). The
@@ -615,27 +615,27 @@ and `app/src/platform/autostart.rs` (systemd service, launcher entry).
   `read()`, so idle CPU stays at 0% and nothing polls.
 - **Verified in M3 (2026-12-01):**
   - **removing a runtime bind:** `hl.unbind("CTRL + Space")` (Hyprland 0.57 Lua API;
-    `hl.bind` also returns an `HL.Keybind` with `:unbind()`). kishi finds its own binds in
-    `hyprctl binds -j` by `description = "kishi"`.
+    `hl.bind` also returns an `HL.Keybind` with `:unbind()`). ki finds its own binds in
+    `hyprctl binds -j` by `description = "ki"`.
   - **the reload event** on `.socket2.sock` is `configreloaded>>`.
   - the Lua state persists across `hyprctl eval` calls, so the blur rule is created once
     per session (a guard variable); layer rules have no remove, only `:set_enabled()`, so
     removal (settings → `Remove from this computer`) disables it.
   - **Testing the shortcut:** Hyprland ignores binds for virtual-keyboard input (a probe
     bind on an unmodified `F24` didn't fire for `wtype`), and real key injection needs
-    root (`/dev/uinput`). So the bind calls a global Lua function `kishi_toggle`, and
-    tests invoke that same function with `hyprctl eval 'kishi_toggle()'`, together with
-    `hyprctl binds -j` showing the key bound with description `kishi`. A physical key
+    root (`/dev/uinput`). So the bind calls a global Lua function `ki_toggle`, and
+    tests invoke that same function with `hyprctl eval 'ki_toggle()'`, together with
+    `hyprctl binds -j` showing the key bound with description `ki`. A physical key
     press is the only thing not automated.
-- **Conflicts.** Before applying a shortcut, kishi checks `hyprctl binds -j`. If the
+- **Conflicts.** Before applying a shortcut, ki checks `hyprctl binds -j`. If the
   combination is already bound by the user, it isn't applied, and the settings line
   says which action owns it.
-- **Launcher entry.** `~/.local/share/applications/kishi.desktop` (`Name=kishi`,
+- **Launcher entry.** `~/.local/share/applications/ki.desktop` (`Name=ki`,
   `Exec=` the installed binary's absolute path with no arguments, `NoDisplay=false`, no
   icon) so the first run can start from the app launcher. The app rewrites it on start
   so it always points at the installed binary (`Session::write_launcher`).
 - **Clean removal.** A line in settings, `Remove from this computer` (and
-  `kishi-dev uninstall` for tests), disables and deletes the service and the launcher
+  `ki-dev uninstall` for tests), disables and deletes the service and the launcher
   entry, removes the runtime bind and disables the blur rule. Config and keys stay unless
   the user also chooses to clear them.
 
@@ -683,49 +683,49 @@ base_url = "https://api.groq.com/openai/v1"
 # models = ["llama-4-70b"]        # optional, when the endpoint has no /models
 ```
 
-Folders per OS (`kishi_agent::paths`; `KISHI_HOME` overrides all three, for tests):
+Folders per OS (`ki_agent::paths`; `KI_HOME` overrides all three, for tests):
 
 | Folder | Linux (XDG vars honoured) | macOS | Windows |
 |---|---|---|---|
-| config | `~/.config/kishi` | `~/Library/Application Support/kishi` | `%APPDATA%\kishi` |
-| data | `~/.local/share/kishi` | `~/Library/Application Support/kishi` | `%LOCALAPPDATA%\kishi` |
-| cache | `~/.cache/kishi` | `~/Library/Caches/kishi` | `%LOCALAPPDATA%\kishi\cache` |
+| config | `~/.config/ki` | `~/Library/Application Support/ki` | `%APPDATA%\ki` |
+| data | `~/.local/share/ki` | `~/Library/Application Support/ki` | `%LOCALAPPDATA%\ki` |
+| cache | `~/.cache/ki` | `~/Library/Caches/ki` | `%LOCALAPPDATA%\ki\cache` |
 
 | Data | Where (Linux paths) |
 |---|---|
 | API keys, ChatGPT tokens | system keyring; fallback `auth.json` in the data folder (0600 on Unix) |
 | ChatGPT per-machine `ext_agent_host_id` | `host-id` in the data folder |
 | Model list cache | `models.json` in the cache folder |
-| Socket (`interprocess` local socket) | `$XDG_RUNTIME_DIR/kishi.sock`; macOS: the per-user temp folder; Windows: the named pipe `kishi-<USERNAME>` |
-| Autostart | `~/.config/systemd/user/kishi.service` (written by kishi, §9.1) |
-| Launcher entry | `~/.local/share/applications/kishi.desktop` |
-| Binary | `~/.local/bin/kishi` (install script) |
+| Socket (`interprocess` local socket) | `$XDG_RUNTIME_DIR/ki.sock`; macOS: the per-user temp folder; Windows: the named pipe `ki-<USERNAME>` |
+| Autostart | `~/.config/systemd/user/ki.service` (written by ki, §9.1) |
+| Launcher entry | `~/.local/share/applications/ki.desktop` |
+| Binary | `~/.local/bin/ki` (install script) |
 
 ## 11. Repository layout
 
 ```
-kishi/
+ki/
   Cargo.toml                   # workspace: members = ["app", "agent", "tests/click-tool"]; excludes tests/eval/projects
   rust-toolchain.toml          # 1.100.0, with rustfmt and clippy
   rustfmt.toml                 # max_width = 150, use_small_heuristics = "Max"
   README.md
   install.sh                   # build, copy to ~/.local/bin, write the launcher entry, restart the service
   .github/workflows/ci.yml     # Linux: tests/check.sh; macOS, Windows: clippy + cargo test
-  app/                         # crate `kishi`: binaries `kishi` and `kishi-dev`, and the app as a library
+  app/                         # crate `ki`: binaries `ki` and `ki-dev`, and the app as a library
     assets/fonts/              # Inter, JetBrains Mono (OFL)
-    src/main.rs                # the shipped `kishi`: no args → popup, `daemon`, nothing else
-    src/bin/kishi-dev.rs       # test hooks, not installed
+    src/main.rs                # the shipped `ki`: no args → popup, `daemon`, nothing else
+    src/bin/ki-dev.rs       # test hooks, not installed
     src/lib.rs                 # run_daemon, run_dev, setup, desktop integration
-    src/cli.rs                 # ask/models for kishi-dev; open_url per OS
+    src/cli.rs                 # ask/models for ki-dev; open_url per OS
     src/ipc.rs                 # local socket (interprocess): toggle/show/hide/quit
-    src/agent_bridge.rs        # channels between the UI and kishi-agent
+    src/agent_bridge.rs        # channels between the UI and ki-agent
     src/config.rs
     src/platform/{mod.rs, hyprland.rs, wayland.rs, autostart.rs, selection.rs, shortcut.rs, project.rs, unsupported.rs}
     src/platform/windows/{mod.rs, selection.rs, clipboard.rs, session.rs}
     src/ui/{popup.rs, quote.rs, thread.rs, input.rs, markdown.rs, settings.rs, theme.rs, test_support.rs}
     src/ui/popup/{settings_view.rs, tests.rs}
-    tests/cli.rs               # `kishi` refuses commands; `kishi-dev` end to end
-  agent/                       # crate `kishi-agent` (library, no GPUI)
+    tests/cli.rs               # `ki` refuses commands; `ki-dev` end to end
+  agent/                       # crate `ki-agent` (library, no GPUI)
     src/lib.rs                 # AgentCommand / AgentEvent, session worker
     src/session.rs             # the loop (§7.1)
     src/prompt.md, prompt.rs
@@ -739,9 +739,9 @@ kishi/
   docs/ demo/                 # gitignored
 ```
 
-**Commands.** The shipped `kishi` has none: `kishi` opens the popup (starting the app if
-needed) and `kishi daemon` runs the app (§5). Test and troubleshooting hooks are in
-`kishi-dev`, which isn't installed: `daemon | toggle | show | hide | quit | dev [TEXT] |
+**Commands.** The shipped `ki` has none: `ki` opens the popup (starting the app if
+needed) and `ki daemon` runs the app (§5). Test and troubleshooting hooks are in
+`ki-dev`, which isn't installed: `daemon | toggle | show | hide | quit | dev [TEXT] |
 ask [--selection T] [--root DIR] [--model P/M] QUESTION | models [PROVIDER] | autostart
 on|off | uninstall`. ChatGPT sign-in and sign-out exist only in settings.
 
@@ -757,7 +757,7 @@ Each milestone ends with something that can be run; details and validation are i
   ports"). Current state: HANDOFF.md.
 - **M0: GPUI spike** ✅ (2026-12-01)
   - **Built:** the daemon; `toggle|show|hide|quit` over a Unix socket; capture on the
-    socket thread; warm-up; the styled popup at the pointer; `Esc`; `kishi dev`.
+    socket thread; warm-up; the styled popup at the pointer; `Esc`; `ki dev`.
   - **Results** (`tests/desktop/focus.sh`, all checks pass):
     - 17 ms from command to first frame
     - keys go to the popup while it's open
@@ -771,7 +771,7 @@ Each milestone ends with something that can be run; details and validation are i
   - the `agent` crate: SSE, the three wire formats, the scripted provider, tools, prompt,
     session loop
   - API-key providers, ChatGPT sign-in, model listing
-  - `kishi ask`, `kishi models`, `kishi login|logout chatgpt` (moved to `kishi-dev` or settings in session 3, §11)
+  - `ki ask`, `ki models`, `ki login|logout chatgpt` (moved to `ki-dev` or settings in session 3, §11)
 - **M2: UI wired to the agent:** text input, thread rendering, streaming, resizing,
   follow-ups, the Replace footer, clicking outside, errors.
 - **M3: Hyprland platform:** the real Replace path, empty selections, auto-starting the
@@ -797,7 +797,7 @@ Measured on 2026-12-01 (M6) with `tests/perf/measure.sh` on the user's machine
 
 | Metric | Target | Measured |
 |---|---|---|
-| Keybind → popup visible | < 50 ms | **28–32 ms** from the command reaching the daemon to the first frame (5 opens; 17 ms in M0, before the text input, project detection hand-off and the click-outside surface). Including the shortcut command itself (then `kishi toggle`, now `kishi`) and Hyprland: 67–82 ms to the surface being listed by `hyprctl layers`, a figure inflated by the test's own `hyprctl` polling |
+| Keybind → popup visible | < 50 ms | **28–32 ms** from the command reaching the daemon to the first frame (5 opens; 17 ms in M0, before the text input, project detection hand-off and the click-outside surface). Including the shortcut command itself (then `ki toggle`, now `ki`) and Hyprland: 67–82 ms to the surface being listed by `hyprctl layers`, a figure inflated by the test's own `hyprctl` polling |
 | Enter → request sent | < 20 ms of app overhead | **1.5–8 ms** (first ask of a popup 8 ms, which starts its session thread) |
 | Idle CPU | 0% | **0–1 clock tick in 30 s** (≤ 0.03% of one core) across runs; nothing polls |
 | Idle memory | measure | RSS 115 MB, of which **24.5 MB is the process's own memory** (RssAnon); the rest is mapped libraries and the GPU driver |
@@ -821,7 +821,7 @@ Project detection runs after the popup is on screen and took 5–8 ms in the liv
 | Wayland's primary selection can be stale | The quote shows exactly what was captured |
 | Some apps clear the selection on focus loss, so Replace pastes at the cursor | Same as a manual paste; acceptable |
 | Runtime keybind/blur are lost on `hyprctl reload` | Re-apply on the config-reloaded event from Hyprland's event socket (§9.1) |
-| `Ctrl+Space` is taken from every app while kishi runs (Zed: completions, stage all) | User's choice; changeable in settings; README notes it |
+| `Ctrl+Space` is taken from every app while ki runs (Zed: completions, stage all) | User's choice; changeable in settings; README notes it |
 | Inception's API shuts down on 2026-12-28 | It's one built-in among many; the ChatGPT plan and any OpenAI-compatible endpoint keep working. Remove the built-in after that date |
 | Hyprland without uwsm (no `graphical-session.target`) | Detect it; one line in settings; manual `exec-once` line in the README |
 | Explain mode leaks a fix | Prompt rules plus the M6 evaluation set |

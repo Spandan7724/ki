@@ -4,8 +4,8 @@
 # model lists are fetched as settings opens).
 source "$(dirname "$0")/lib.sh"
 test_window
-LOG=/tmp/kishi-work/settings.log; : >"$LOG"
-start() { KISHI_POINTER=500,120 KISHI_DEBUG=1 "$DEV" dev "let task = args[2];" 2>>"$LOG" & DEV_PID=$!; for _ in $(seq 40); do layer_up && break; sleep 0.1; done; sleep 0.4; }
+LOG=/tmp/ki-work/settings.log; : >"$LOG"
+start() { KI_POINTER=500,120 KI_DEBUG=1 "$DEV" dev "let task = args[2];" 2>>"$LOG" & DEV_PID=$!; for _ in $(seq 40); do layer_up && break; sleep 0.1; done; sleep 0.4; }
 down() { for _ in $(seq "$1"); do keys -k Down; done; }
 up() { for _ in $(seq "$1"); do keys -k Up; done; }
 start
@@ -24,8 +24,8 @@ down 120; up 2; keys -k Return; sleep 0.3; shot settings-shortcut-recorder
 keys -k Escape; sleep 0.3
 keys -k Escape; sleep 0.3; keys -k Escape; sleep 0.6; wait $DEV_PID 2>/dev/null
 # First run: no model configured → the setup card.
-mv ~/.config/kishi/config.toml /tmp/kishi-work/config.moved
+mv ~/.config/ki/config.toml /tmp/ki-work/config.moved
 start; shot setup-card
 keys -k Escape; sleep 0.6; wait $DEV_PID 2>/dev/null
-mv /tmp/kishi-work/config.moved ~/.config/kishi/config.toml
+mv /tmp/ki-work/config.moved ~/.config/ki/config.toml
 grep -vE "delta|first frame" "$LOG" | tail -5

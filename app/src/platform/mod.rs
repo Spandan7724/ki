@@ -1,6 +1,6 @@
 //! Everything OS- or compositor-specific lives behind this module, as two interfaces:
 //! [`Desktop`] (the compositor: selection, windows, the global shortcut) and [`Session`]
-//! (how kishi gets started: at login, from the app launcher). They vary independently, so
+//! (how ki gets started: at login, from the app launcher). They vary independently, so
 //! each is chosen on its own. Implemented: Hyprland, and systemd with a freedesktop
 //! launcher entry; Windows (hotkey, UI Automation, the `Run` key, a Start menu shortcut).
 //! macOS gets a placeholder until its backend exists.
@@ -29,7 +29,7 @@ pub trait Desktop: Send + Sync {
     /// Put `text` on the clipboard and paste it into `source` once it has focus again.
     /// The text stays on the clipboard when pasting isn't possible.
     fn paste_into(&self, source: Option<&WindowInfo>, text: &str) -> Result<()>;
-    /// Make `shortcut` (kishi's text form, e.g. `CTRL + Space`) open kishi, replacing a
+    /// Make `shortcut` (ki's text form, e.g. `CTRL + Space`) open ki, replacing a
     /// shortcut set before. Fails with one line when it's taken or can't be set.
     fn apply_shortcut(&self, shortcut: &str) -> Result<()>;
     /// Keep the shortcut applied for the life of the app, e.g. after the compositor reloads
@@ -39,7 +39,7 @@ pub trait Desktop: Send + Sync {
     fn remove(&self) -> Vec<String>;
 }
 
-/// How kishi is started.
+/// How ki is started.
 pub trait Session: Send + Sync {
     /// Whether start at login can work here.
     fn start_at_login_available(&self) -> bool;
@@ -55,13 +55,13 @@ pub trait Session: Send + Sync {
 }
 
 /// The binary the shortcut, launcher entry and login service run: the installed one when
-/// there is one, so test and build-folder copies never re-point them; otherwise the `kishi`
-/// next to the running binary (never `kishi-dev`).
+/// there is one, so test and build-folder copies never re-point them; otherwise the `ki`
+/// next to the running binary (never `ki-dev`).
 pub fn app_exe() -> std::path::PathBuf {
-    let current = std::env::current_exe().map(|p| p.with_file_name(if cfg!(windows) { "kishi.exe" } else { "kishi" }));
+    let current = std::env::current_exe().map(|p| p.with_file_name(if cfg!(windows) { "ki.exe" } else { "ki" }));
     #[cfg(target_os = "linux")]
     {
-        let installed = std::env::home_dir().unwrap_or_default().join(".local/bin/kishi");
+        let installed = std::env::home_dir().unwrap_or_default().join(".local/bin/ki");
         if installed.is_file() {
             return installed;
         }
@@ -70,7 +70,7 @@ pub fn app_exe() -> std::path::PathBuf {
     // Windows: where install.ps1 puts it.
     #[cfg(windows)]
     {
-        let installed = std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join(r"Programs\kishi\kishi.exe"));
+        let installed = std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join(r"Programs\ki\ki.exe"));
         if let Some(installed) = installed.filter(|p| p.is_file()) {
             return installed;
         }
@@ -109,7 +109,7 @@ pub fn session() -> &'static dyn Session {
     &unsupported::Unsupported
 }
 
-/// Undo everything kishi set up on this computer. Config and keys stay.
+/// Undo everything ki set up on this computer. Config and keys stay.
 pub fn uninstall() -> Result<Vec<String>> {
     let mut done = session().remove()?;
     done.extend(desktop().remove());
@@ -150,5 +150,5 @@ pub struct Capture {
     /// The monitor under the pointer.
     pub monitor: Monitor,
     /// The coding project the selection belongs to, when one is found.
-    pub project: Option<kishi_agent::ProjectContext>,
+    pub project: Option<ki_agent::ProjectContext>,
 }

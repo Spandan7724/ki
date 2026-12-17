@@ -47,7 +47,7 @@ pub fn input(history: &[Item]) -> Vec<Value> {
     out
 }
 
-/// The request body. Both modes use `store:false` (kishi keeps nothing server-side) and
+/// The request body. Both modes use `store:false` (ki keeps nothing server-side) and
 /// ask for encrypted reasoning so reasoning items can be replayed statelessly. ChatGPT
 /// mode sends none of the parameters the plan rejects.
 pub fn body(req: &TurnRequest, quirks: &Quirks) -> Value {

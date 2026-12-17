@@ -4,11 +4,11 @@
 > [PLAN.md](PLAN.md) (technical specification), [PROVIDERS.md](PROVIDERS.md)
 > (model providers, validated against official docs), [TODO.md](TODO.md) (work list with
 > validation), [HANDOFF.md](HANDOFF.md) (the current state and what's left).
-> All paths are relative to the repository root, `~/code/kishi`.
+> All paths are relative to the repository root, `~/code/ki`.
 >
-> **Name: kishi** (decided 2026-12-01): the binary, socket (`kishi.sock`), config folder
-> (`~/.config/kishi`), layer-shell namespace and env prefix (`KISHI_`). In Japanese,
-> *kishi* (棋士) is a professional Go/shogi player: a master of a thinking game, someone
+> **Name: ki** (decided 2026-12-01): the binary, socket (`ki.sock`), config folder
+> (`~/.config/ki`), layer-shell namespace and env prefix (`KI_`). In Japanese,
+> *ki* (棋士) is a professional Go/shogi player: a master of a thinking game, someone
 > you learn from. The name is free on crates.io and npm. It appears **only** in commands,
 > files and docs, **never in the UI** (no branding). **Never call it "mentor"**: the user
 > dislikes that name.
@@ -22,7 +22,7 @@ desktop (a line of your code, a compiler error, a sentence in the docs), press a
 and a small, quiet popup appears right there. You ask about the selection, or press Enter
 to have it explained. The answer streams in as plain text. If you asked for a fix and
 there is a drop-in replacement, `Ctrl+Enter` pastes it over your selection. `Esc` closes
-it, and nothing is left behind. Behind it is kishi's own AI agent, written
+it, and nothing is left behind. Behind it is ki's own AI agent, written
 from scratch in Rust inside the same binary, which reads your project when that helps. It **teaches**: it
 explains and points the way, and only gives fixes when you ask.
 
@@ -63,13 +63,13 @@ highlight text, press `Ctrl+Space`). The real app must match it.
 ## 4. How it works
 
 ```
-keybind ──> `kishi` ──local socket──> kishi app (Rust + GPUI, stays running)
+keybind ──> `ki` ──local socket──> ki app (Rust + GPUI, stays running)
                                            │ 1. capture: selection, focused window, pointer
                                            │ 2. find the project (any app; see §6.8)
                                            │ 3. open the popup (Wayland layer-shell surface)
                                            │ 4. on Enter: AgentCommand::Ask ───┐  (in-process channel)
                                            │                                   ▼
-                                           │      kishi-agent (crate `agent`, same process)
+                                           │      ki-agent (crate `agent`, same process)
                                            │      · one session per popup (in memory)
                                            │      · teaching system prompt
                                            │      · read-only tools in the project folder
@@ -83,7 +83,7 @@ keybind ──> `kishi` ──local socket──> kishi app (Rust + GPUI, stays 
 
 - **The app** (`app/`, Rust, GPUI) owns the window, the keybind socket, the
   OS-specific parts (behind a platform interface), the settings view and the config.
-- **The agent** (`agent/`, the Rust library crate `kishi-agent`, no UI dependency) owns
+- **The agent** (`agent/`, the Rust library crate `ki-agent`, no UI dependency) owns
   everything about the model:
   - the prompt and the tools
   - the session loop
@@ -91,10 +91,10 @@ keybind ──> `kishi` ──local socket──> kishi app (Rust + GPUI, stays 
   - credentials (keyring, ChatGPT sign-in) and model lists
 
   It runs on a worker thread per popup and talks to the UI through in-process channels
-  (PLAN.md §5–7). It can also run headless through the test tool: `kishi-dev ask`.
+  (PLAN.md §5–7). It can also run headless through the test tool: `ki-dev ask`.
 - **One binary, one process, built from scratch.** No Bun, no mu, no LLM SDKs. The
-  shipped `kishi` has no command line (only `kishi`, which opens the popup, and the
-  internal `kishi daemon`); test hooks live in a separate `kishi-dev` binary that isn't
+  shipped `ki` has no command line (only `ki`, which opens the popup, and the
+  internal `ki daemon`); test hooks live in a separate `ki-dev` binary that isn't
   installed.
 - **Nothing acts between popups.** No polling, no model calls, no network, nothing on
   screen. The only thing alive is a few listeners that sleep in a blocking read (0% CPU):
@@ -157,15 +157,15 @@ keybind ──> `kishi` ──local socket──> kishi app (Rust + GPUI, stays 
   1. first, a Claude Code session
   2. then the user's own agent framework, mu (`~/code/mu`), through its TypeScript SDK in a
      Bun sidecar
-  3. finally (2026-12-01) the user chose to make kishi **completely native**: the front
+  3. finally (2026-12-01) the user chose to make ki **completely native**: the front
      end and the agent both in Rust, built from scratch, with no framework and no SDKs
 - **Why:**
   - one binary and one process
   - nothing else to install
   - full control over every request
   - fast start-up and low memory
-  - kishi is independent of any other project
-- **The cost:** kishi implements three wire formats, credential handling and model lists
+  - ki is independent of any other project
+- **The cost:** ki implements three wire formats, credential handling and model lists
   itself. This is contained by a neutral message model, one SSE parser and recorded
   fixtures per format.
 - **mu as a reference only:** its provider code is a working *reference* for wire details
@@ -197,7 +197,7 @@ keybind ──> `kishi` ──local socket──> kishi app (Rust + GPUI, stays 
   [PROVIDERS.md](PROVIDERS.md).
 - **Settings** (`Ctrl+,` in the popup) lists the models of every credentialed provider
   plus effort levels, accepts a pasted API key (stored in the system keyring), and starts
-  the ChatGPT browser sign-in. Choices are saved to `~/.config/kishi/config.toml`, which
+  the ChatGPT browser sign-in. Choices are saved to `~/.config/ki/config.toml`, which
   never holds secrets.
 
 ### 6.6 Frontend: GPUI
@@ -252,22 +252,22 @@ keybind ──> `kishi` ──local socket──> kishi app (Rust + GPUI, stays 
 - **The user's requirement:** after installing, no terminal commands and no config
   editing. Everything is done from the popup.
 - **How:**
-  - **start at login:** kishi writes and enables a systemd user service
+  - **start at login:** ki writes and enables a systemd user service
     (`WantedBy=graphical-session.target`; the user's Hyprland runs under uwsm)
-  - **keybind and blur:** kishi applies them to the running Hyprland session with
+  - **keybind and blur:** ki applies them to the running Hyprland session with
     `hyprctl eval` each time it starts, and again after a Hyprland reload. **The user's
     Hyprland config files are never modified.**
-  - **first run:** opened from the app launcher (an entry written by the install script, and rewritten by kishi on every start); a
+  - **first run:** opened from the app launcher (an entry written by the install script, and rewritten by ki on every start); a
     setup card asks for the shortcut, the model/provider and start at login
-  - **later changes:** all in settings (`Ctrl+,`), including removing kishi
+  - **later changes:** all in settings (`Ctrl+,`), including removing ki
 - **The keybind:** **`Ctrl+Space`** (the user's choice). Hyprland can't easily tell left
   from right Ctrl, so either works. Zed's own `Ctrl+Space` (completions, stage all) is
-  shadowed while kishi runs; the shortcut can be changed in settings.
+  shadowed while ki runs; the shortcut can be changed in settings.
 - **What remains a command:** the one-time install: `./install.sh` (Windows:
   `install.ps1`), or `cargo install` / a package manager. There will be no graphical
   installer (decided 2026-12-03).
 - **Rejected:** writing lines into the user's Hyprland config (they asked for no config
-  editing, and kishi shouldn't own their files); the GlobalShortcuts portal (Hyprland
+  editing, and ki shouldn't own their files); the GlobalShortcuts portal (Hyprland
   still needs a config line to bind it).
 
 ### 6.11 Platform: Hyprland first, portable by design
@@ -276,7 +276,7 @@ keybind ──> `kishi` ──local socket──> kishi app (Rust + GPUI, stays 
     monitor), paste-back, applying the shortcut and keeping it applied, removal.
     Hyprland's is `platform/hyprland.rs` (with `platform/wayland.rs` for the selection
     watcher).
-  - `Session` (how kishi starts): start at login and the launcher entry. systemd's is
+  - `Session` (how ki starts): start at login and the launcher entry. systemd's is
     `platform/autostart.rs`.
   - Windows: `platform/windows/` (`RegisterHotKey`, UI Automation with a guarded Ctrl+C
     fallback, `SendInput` paste, the `Run` registry key, a Start menu shortcut).
@@ -310,7 +310,7 @@ keybind ──> `kishi` ──local socket──> kishi app (Rust + GPUI, stays 
 - **Long text never leaves the card:** the input scrolls sideways, quotes end in "…"
   after 3 lines, answers and error lines wrap, long model and project names end in "…".
   The headless UI tests enforce this (`app/src/ui/popup/tests.rs`).
-- **Blur** needs a Hyprland layer rule for namespace `kishi`; kishi applies it itself
+- **Blur** needs a Hyprland layer rule for namespace `ki`; ki applies it itself
   at runtime (PLAN.md §9.1).
 - **Settings and the first-run setup card** follow the same rules: plain text lines in
   the same card, no welcome copy, no name, no logo.
@@ -326,11 +326,11 @@ keybind ──> `kishi` ──local socket──> kishi app (Rust + GPUI, stays 
   outside, resize, flip), settings and the first-run setup card, the selection rules,
   project detection, runtime shortcut and blur, start at login, launcher entry; 38 unit
   tests, 20 headless UI tests and 8 CLI integration tests (120 in all with the agent's,
-  run in CI on Linux, macOS and Windows). GUI only: the shipped `kishi` has no command line;
-  test hooks live in `kishi-dev`.
+  run in CI on Linux, macOS and Windows). GUI only: the shipped `ki` has no command line;
+  test hooks live in `ki-dev`.
 - **Live:** the ChatGPT plan (`gpt-6.1-sol`, `gpt-6.2-sol`) and Inception (`mercury-3`,
   including a recorded tool-call stream and a custom endpoint) answer in the popup and
-  through `kishi-dev`; the evaluation set passes 12/12 (`tests/eval/results.md`).
+  through `ki-dev`; the evaluation set passes 12/12 (`tests/eval/results.md`).
 - **Install:** `./install.sh`, then everything from the popup (verified by
   `tests/desktop/install-test.sh`).
 - **Windows (2026-12-03):** the backend works in a Windows 11 VM: hotkey, selection,
@@ -345,15 +345,15 @@ keybind ──> `kishi` ──local socket──> kishi app (Rust + GPUI, stays 
 
 | Path | What | In git? |
 |---|---|---|
-| `app/` | The `kishi` and `kishi-dev` binaries: popup, settings, platform | yes |
-| `agent/` | `kishi-agent`: providers, auth, tools, session loop; `tests/fixtures/` | yes |
+| `app/` | The `ki` and `ki-dev` binaries: popup, settings, platform | yes |
+| `agent/` | `ki-agent`: providers, auth, tools, session loop; `tests/fixtures/` | yes |
 | `tests/` | `check.sh` (the CI command), scripted fixtures, desktop tests, eval, perf, click-tool (tests/README.md) | yes, except `tests/eval/results.md` |
 | `.github/workflows/ci.yml` | CI on Linux, macOS and Windows | yes |
 | `README.md`, `install.sh` | User docs and the install script (no installers; `install.ps1` for Windows to come) | yes |
 | `docs/` | These docs, including `research/zed-findings.md` | no (gitignored) |
 | `demo/index.html` | Approved interactive design reference (**missing from the folder since session 4**; restore it from a copy) | no (gitignored) |
 
-The repository is on GitHub (`Spandan7724/kishi`, `main`), public by choice. Commit
+The repository is on GitHub (`Spandan7724/ki`, `main`), public by choice. Commit
 finished work as logical commits; push only when the user explicitly asks.
 
 ## 9. Environment facts
@@ -366,7 +366,7 @@ finished work as logical commits; push only when the user explicitly asks.
   `sendshortcut …` fail. The working focus command is
   `hyprctl eval 'hl.dispatch(hl.dsp.focus({ window = "address:0x…" }))'`. A newly
   opened window does **not** always get focus by itself.
-  **Never edit the user's Hyprland config.** kishi sets up its keybind and blur at
+  **Never edit the user's Hyprland config.** ki sets up its keybind and blur at
   runtime instead (PLAN.md §9.1).
 - **Session:** Hyprland runs under **uwsm**; `graphical-session.target` is active, so a
   systemd user service with `WantedBy=graphical-session.target` starts at login.
@@ -377,8 +377,8 @@ finished work as logical commits; push only when the user explicitly asks.
 - **Rust:** pinned 1.100.0 via `rust-toolchain.toml` at the repository root (stable 1.98.1
   can't build this GPUI). The GPUI git checkout is cached under `~/.cargo/git`. A cold build takes about
   54 s; incremental builds take seconds.
-- **No runtime dependencies besides the binary:** kishi does **not** use Bun or mu. The
-  user's mu credentials in `~/.mu/` are **not** read by kishi; kishi has its own
+- **No runtime dependencies besides the binary:** ki does **not** use Bun or mu. The
+  user's mu credentials in `~/.mu/` are **not** read by ki; ki has its own
   credentials (keyring, ChatGPT sign-in).
 - **Tools available:** `wl-copy`/`wl-paste`, `wtype`, `grim` (screenshots), `rg`,
   `sqlite3`, `google-chrome-stable` (for test windows), `python3`.

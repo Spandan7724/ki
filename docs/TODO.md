@@ -2,12 +2,12 @@
 
 The work list for finishing v1. Read [PROJECT.md](PROJECT.md) and [PLAN.md](PLAN.md)
 first, and [PROVIDERS.md](PROVIDERS.md) before touching any provider code. Paths are
-relative to the repository root (`~/code/kishi`).
+relative to the repository root (`~/code/ki`).
 
-> **Reading the v1 items below:** they're a dated record. Commands they name (`kishi
-> toggle`, `kishi ask`, `kishi models`, `kishi uninstall`, `kishi login|logout chatgpt`)
-> were moved in session 3: the shipped `kishi` now has no command line, the test hooks
-> are `kishi-dev <same command>`, and ChatGPT sign-in/out is only in settings (PLAN.md
+> **Reading the v1 items below:** they're a dated record. Commands they name (`ki
+> toggle`, `ki ask`, `ki models`, `ki uninstall`, `ki login|logout chatgpt`)
+> were moved in session 3: the shipped `ki` now has no command line, the test hooks
+> are `ki-dev <same command>`, and ChatGPT sign-in/out is only in settings (PLAN.md
 > §11). What's left now is at the end of this file and in HANDOFF.md §6.
 
 **How to use this file**
@@ -17,11 +17,11 @@ relative to the repository root (`~/code/kishi`).
   the transcript.
 - If something turns out differently than planned, update PLAN.md/PROJECT.md in the same
   step, and add a dated note under the milestone.
-- kishi is **native Rust built from scratch**. Don't add Bun/Node, mu, or an LLM SDK
+- ki is **native Rust built from scratch**. Don't add Bun/Node, mu, or an LLM SDK
   dependency. mu's source (`~/code/mu`) may be *read* as a reference for wire details;
   it's never a dependency and never an authority. Official docs are the authority.
 - Don't edit the user's Hyprland config, the mu repository or anything outside this
-  repository (except `~/.config/kishi/` and temporary files in `/tmp`).
+  repository (except `~/.config/ki/` and temporary files in `/tmp`).
 - **Git (since session 4):** commit finished work as logical one-line commits in the
   repository's style; push only when the user explicitly says so. (During v1 the rule was
   "don't commit or push".)
@@ -40,7 +40,7 @@ relative to the repository root (`~/code/kishi`).
 
 - [x] App skeleton in `app/`: daemon, `toggle|show|hide|quit` over a Unix socket, capture
       on the socket thread, warm-up, styled popup at the pointer, `Esc` closes,
-      `kishi dev [TEXT]`.
+      `ki dev [TEXT]`.
 - [x] Layer-shell surface on the overlay layer at the pointer (`exclusive_zone = -1`,
       `QuitMode::Explicit`).
 - [x] `tests/desktop/focus.sh` → `ALL PASSED`:
@@ -57,12 +57,12 @@ Spec: PLAN.md §5–7 and §10–11; PROVIDERS.md for every wire detail.
 - [x] **Workspace restructure:**
   - root `Cargo.toml` with `members = ["app", "agent"]`
   - move `rust-toolchain.toml` to the root
-  - `app` keeps building (`cargo build --release -p kishi`)
+  - `app` keeps building (`cargo build --release -p ki`)
 - [x] **`agent` crate skeleton:** `AgentCommand` / `AgentEvent` / `AskRequest` (PLAN.md
       §6); a session worker thread per session; a cancel flag.
 - [x] **`http.rs`:**
   - `ureq` with rustls
-  - User-Agent `kishi/<version>`
+  - User-Agent `ki/<version>`
   - streaming body reader
   - retries for 429/5xx/connection errors (≤ 2, backoff, `retry-after`)
   - error mapping to one-line messages
@@ -95,7 +95,7 @@ Spec: PLAN.md §5–7 and §10–11; PROVIDERS.md for every wire detail.
   - `reasoning_effort`
   - `[DONE]`
   - **OpenCode Go quirks** (PROVIDERS.md §5): base `https://opencode.ai/inference/go/v1`,
-    a fresh `x-opencode-session` per session, the kishi User-Agent, the `401`/`403`
+    a fresh `x-opencode-session` per session, the ki User-Agent, the `401`/`403`
     meanings, models filtered to `type=="chat"`
   - Gemini base and auth (§7)
   - **Inception quirks** (PROVIDERS.md §8): base `https://api.inceptionlabs.ai/v1`,
@@ -120,7 +120,7 @@ Spec: PLAN.md §5–7 and §10–11; PROVIDERS.md for every wire detail.
 - [x] **`auth/chatgpt.rs`** per PROVIDERS.md §3b (official open-source token sharing):
   - PKCE S256, `state` / `nonce`
   - loopback listener on `127.0.0.1:1455` with port fallback; never `localhost`
-  - dynamic registration via `dynamic_agent_client` + `agent_name_hint=kishi`
+  - dynamic registration via `dynamic_agent_client` + `agent_name_hint=ki`
   - a per-machine `ext_agent_host_id`
   - the code exchange with `resource`
   - ID-token validation (`iss`, `aud`, `nonce`, `sub`)
@@ -129,7 +129,7 @@ Spec: PLAN.md §5–7 and §10–11; PROVIDERS.md for every wire detail.
   - revocation on logout
   - **No `chatgpt.com/backend-api`.**
 - [x] **`models.rs`:** on-demand listing per provider, a merged and sorted list, the
-      `~/.cache/kishi/models.json` cache, one-line per-provider errors.
+      `~/.cache/ki/models.json` cache, one-line per-provider errors.
 - [x] **`tools.rs`:** `read_file`, `list_files`, `search`, `propose_replacement` (PLAN.md
       §7.3) using `ignore` + `regex` + `canonicalize`, with limits. Schemas are defined
       once and rendered per format.
@@ -138,17 +138,17 @@ Spec: PLAN.md §5–7 and §10–11; PROVIDERS.md for every wire detail.
 - [x] **`session.rs`:** the loop of PLAN.md §7.1, with ≤ 8 turns, parallel read-only
       tools, `Replacement` emitted from the tool call, and `Done` reasons.
 - [x] **`providers/scripted.rs`:** replays scripted turns from JSON. Enabled with
-      `KISHI_SCRIPT=<file>` or `--script <file>` for offline end-to-end tests.
+      `KI_SCRIPT=<file>` or `--script <file>` for offline end-to-end tests.
 - [x] **CLI in `app`:**
-  - `kishi ask [--selection T] [--root DIR] [--model P/M] [--effort E] QUESTION`
-  - `kishi models [PROVIDER]`
-  - `kishi login chatgpt`
-  - `kishi logout chatgpt`
+  - `ki ask [--selection T] [--root DIR] [--model P/M] [--effort E] QUESTION`
+  - `ki models [PROVIDER]`
+  - `ki login chatgpt`
+  - `ki logout chatgpt`
 
 **Validation**
 - [x] `cargo build --release` (workspace) exits 0 with **no warnings**; `cargo clippy
       --workspace` is clean.
-- [x] `cargo test -p kishi-agent` exits 0, covering:
+- [x] `cargo test -p ki-agent` exits 0, covering:
   - **SSE parser:** chunk splits, CRLF, multi-line data, `[DONE]`
   - **each wire format against recorded fixture streams:** text only; one tool call; two
     parallel tool calls; argument deltas split mid-token; refusal / failed / incomplete;
@@ -167,22 +167,22 @@ Spec: PLAN.md §5–7 and §10–11; PROVIDERS.md for every wire detail.
   - **ChatGPT auth against a mock auth server:** PKCE values, the exact authorize URL
     parameters, registration storing the issued client ID, refresh rotation, revocation
   - **key resolution order**
-- [x] `kishi ask --script fixtures/explain.json --selection "args[2]" ""` streams text and
+- [x] `ki ask --script fixtures/explain.json --selection "args[2]" ""` streams text and
       exits 0 (offline; show the output).
 - [x] **Live checks** (show trimmed output; "pending: needs credentials" where none
       exist):
       **Status (2026-12-01):** done for the ChatGPT plan (models, explain ask, a fix ask
       printing `[replacement]`, `reasoning.effort` accepted and recorded in PROVIDERS.md)
       and the public OpenCode Go list. **Inception (second session, same day):**
-      `kishi models inception` lists mercury-2, -2.5 and -3; `kishi ask --model
+      `ki models inception` lists mercury-2, -2.5 and -3; `ki ask --model
       inception/mercury-3 --selection "args[2]" --root …/todo-cli ""` answers at
       `default`, `instant` and `high` ("[done completed]"); a live stream with two
       parallel `read_file` calls is recorded as `chat/inception_live_tool.sse` and the
       test asserts on it; the delta shape and effort levels are in PROVIDERS.md §8. A
       custom provider at `https://api.inceptionlabs.ai/v1` (key through `api_key_cmd`)
       lists 4 models and answers.
-  - `kishi models` for each credentialed provider, and the public OpenCode Go model list
-  - one `kishi ask` explaining `args[2]` per credentialed provider/format: at least
+  - `ki models` for each credentialed provider, and the public OpenCode Go model list
+  - one `ki ask` explaining `args[2]` per credentialed provider/format: at least
     **Inception (`mercury-3`, Chat Completions)** and **ChatGPT plan (Responses)**; others
     if credentials exist
   - record one live Inception stream with a tool call as a fixture, and confirm the
@@ -190,7 +190,7 @@ Spec: PLAN.md §5–7 and §10–11; PROVIDERS.md for every wire detail.
   - a custom endpoint pointed at Inception's base URL (as if added in settings) lists
     models and answers, proving the generic path
   - a "how do I fix this?" ask prints a `[replacement]` line
-  - **ChatGPT:** ask the user once to run `kishi login chatgpt` and finish the browser
+  - **ChatGPT:** ask the user once to run `ki login chatgpt` and finish the browser
     sign-in, then a live ask. Note whether `reasoning.effort` is accepted on that path,
     and record it in PROVIDERS.md.
 
@@ -234,7 +234,7 @@ Spec: PLAN.md §4 (interaction) and §8 (frontend); the reference is `demo/index
       answer.
 - [x] **Lifecycle:** follow-ups reuse the session; `Esc` mid-stream → `Abort` then
       `Close`; `Error` and refusals → one muted line.
-- [x] **`kishi dev [TEXT]`** works with the agent (and with `KISHI_SCRIPT` offline).
+- [x] **`ki dev [TEXT]`** works with the agent (and with `KI_SCRIPT` offline).
 
 **Validation**
 - [x] `cargo build --release` exits 0, no warnings; `cargo test --workspace` exits 0.
@@ -248,9 +248,9 @@ Spec: PLAN.md §4 (interaction) and §8 (frontend); the reference is `demo/index
   - a long answer (scrolling at the max height)
   - flipped above the pointer near the bottom edge
   - an error line
-- [x] **Scripted end-to-end** (`KISHI_SCRIPT`): open → Enter → the answer renders → a
+- [x] **Scripted end-to-end** (`KI_SCRIPT`): open → Enter → the answer renders → a
       follow-up → the Replace footer appears.
-- [x] **Live:** `kishi dev "let task = args[2];"` → Enter streams a real answer; `Esc`
+- [x] **Live:** `ki dev "let task = args[2];"` → Enter streams a real answer; `Esc`
       mid-stream aborts (debug log shows `Aborted`).
 - [x] `tests/desktop/focus.sh` still prints `ALL PASSED`.
 - [x] IME: test with an installed input method (`fcitx5`/`ibus`), or record "not testable
@@ -276,44 +276,44 @@ Spec: PLAN.md §9.
       input does nothing.
 - [x] **Quote font:** monospace for code, editors and terminals; the UI font for prose
       apps. Review the app-class heuristic.
-- [x] **`kishi toggle` with no daemon:** start it detached, wait for the socket, show.
+- [x] **`ki toggle` with no daemon:** start it detached, wait for the socket, show.
 - [x] **Robustness:** `wl-paste`/`hyprctl`/`wtype` missing or failing → the popup still
-      works; log once with `KISHI_DEBUG`.
+      works; log once with `KI_DEBUG`.
 - [x] **Desktop integration (PLAN.md §9.1), no terminal and no config edits:**
   - on daemon start, apply the shortcut (`hl.bind`, default `CTRL + Space` →
-    `kishi toggle`) and the blur `hl.layer_rule` with `hyprctl eval`
+    `ki toggle`) and the blur `hl.layer_rule` with `hyprctl eval`
   - conflict check against `hyprctl binds -j` before binding
   - find out how to remove a runtime bind in Hyprland 0.57 (for shortcut changes and
-    `kishi uninstall`); record it in PLAN.md §9.1
+    `ki uninstall`); record it in PLAN.md §9.1
   - a blocking reader on Hyprland's event socket re-applies both after a config reload
     (find and record the event name)
-  - `platform/autostart.rs`: write/enable/disable `~/.config/systemd/user/kishi.service`
+  - `platform/autostart.rs`: write/enable/disable `~/.config/systemd/user/ki.service`
     (`WantedBy=graphical-session.target`); detect when that target isn't active
-  - the launcher entry `~/.local/share/applications/kishi.desktop`
-  - `kishi uninstall`: disable and delete the service and launcher entry, remove the
+  - the launcher entry `~/.local/share/applications/ki.desktop`
+  - `ki uninstall`: disable and delete the service and launcher entry, remove the
     runtime bind
 
 **Validation**
 - [x] Extend `tests/desktop/` to drive the **real** Replace path (with
-      `KISHI_SCRIPT` returning a replacement):
+      `KI_SCRIPT` returning a replacement):
   - Chrome textarea: replaced
   - Chrome page text: unchanged, and the text is on the clipboard
-  - a throwaway terminal (`ghostty -e sh -c 'cat > /tmp/kishi-term-test'`): no
+  - a throwaway terminal (`ghostty -e sh -c 'cat > /tmp/ki-term-test'`): no
     `REPLACED`
   - focus not returned (simulated): no keys sent
 
   Clean up every test window and restore the clipboard.
-- [x] Empty-selection screenshot; `kishi toggle` with no daemon → the popup appears (show
-      the timing with `KISHI_DEBUG=1`).
+- [x] Empty-selection screenshot; `ki toggle` with no daemon → the popup appears (show
+      the timing with `KI_DEBUG=1`).
 - [x] **Integration (live, on this session):**
-  - start the daemon → `hyprctl binds -j` shows the kishi bind; pressing it (send the
+  - start the daemon → `hyprctl binds -j` shows the ki bind; pressing it (send the
     combination with `wtype`) opens the popup; the layer rule gives blur (screenshot)
   - `hyprctl reload` → the bind and blur come back on their own (show `hyprctl binds -j`
     after the reload)
-  - `systemctl --user enable/disable` via kishi's code works; `systemctl --user
-    is-enabled kishi` reflects it; `systemctl --user start kishi` runs the daemon
+  - `systemctl --user enable/disable` via ki's code works; `systemctl --user
+    is-enabled ki` reflects it; `systemctl --user start ki` runs the daemon
   - the user's Hyprland config files are unchanged (compare checksums before and after)
-  - `kishi uninstall` leaves no bind, service or launcher entry; then re-install for
+  - `ki uninstall` leaves no bind, service or launcher entry; then re-install for
     the rest of the work
   - `cargo test`: the generated service file and `.desktop` file contents, the Lua
     strings (shortcut escaping)
@@ -324,17 +324,17 @@ Spec: PLAN.md §9.
   ALL PASSED), `tests/desktop/{flow,states,lifecycle}.sh`.
 - **The shortcut can't be pressed with `wtype`:** Hyprland ignores binds for
   virtual-keyboard input, and `/dev/uinput` needs root. The bind calls the Lua function
-  `kishi_toggle`; tests call it with `hyprctl eval` (PLAN.md §9.1).
+  `ki_toggle`; tests call it with `hyprctl eval` (PLAN.md §9.1).
 - Removing a runtime bind: `hl.unbind("<keys>")`. Reload event: `configreloaded>>`.
 - The quote heuristic: browsers, document readers, note apps and chat apps get the
   prose quote; editors, terminals and unknown apps get monospace.
-- `kishi autostart [on|off]` was added for troubleshooting (the settings line does the same).
+- `ki autostart [on|off]` was added for troubleshooting (the settings line does the same).
 
 ## M4: Settings, credentials and first run
 
 Spec: PLAN.md §4 (Settings), §7.2, §7.5, §10.
 
-- [x] **`app/src/config.rs`:** `~/.config/kishi/config.toml` (`model`, `effort`,
+- [x] **`app/src/config.rs`:** `~/.config/ki/config.toml` (`model`, `effort`,
       `[projects]`, `[[providers]]`) read and write with `toml` + `serde`; no secrets.
 - [x] **Settings view (`Ctrl+,`):**
   - same card and input; typing filters the merged model list, grouped by provider;
@@ -354,7 +354,7 @@ Spec: PLAN.md §4 (Settings), §7.2, §7.5, §10.
       check conflicts, apply it at runtime (M3), save `shortcut` in config.
 - [x] **Start at login line:** toggles the systemd user service (M3); shows one line if
       `graphical-session.target` isn't available.
-- [x] **`Remove from this computer` line:** runs the same steps as `kishi uninstall`,
+- [x] **`Remove from this computer` line:** runs the same steps as `ki uninstall`,
       after one confirmation line.
 - [x] **First run:** no model configured → the popup opens as the **setup card**
       (shortcut, model/provider, start at login), plain text, no welcome copy or
@@ -369,7 +369,7 @@ Spec: PLAN.md §4 (Settings), §7.2, §7.5, §10.
       recorder, the first-run setup card.
 - [x] **Live:**
   **Status (2026-12-01):** all done. The two Inception steps ran in the second session
-  in an isolated `KISHI_HOME` with the file key store (the user's keyring and config
+  in an isolated `KI_HOME` with the file key store (the user's keyring and config
   untouched): `Inception · add key` → Ctrl+V of the key from `INCEPTION_API_KEY` →
   Enter → "Checking…" → the three Mercury models appear; then the add-endpoint form
   (Mercury, the base URL, the key) → "Mercury: 4 models" → chose `mercury/mercury-3` →
@@ -383,14 +383,14 @@ Spec: PLAN.md §4 (Settings), §7.2, §7.5, §10.
     `INCEPTION_API_KEY`) → its models appear → an ask works → remove it
   - change the shortcut in settings → `hyprctl binds -j` shows only the new one → it
     opens the popup; change it back to `Ctrl+Space`
-  - toggle start at login off and on → `systemctl --user is-enabled kishi` follows
+  - toggle start at login off and on → `systemctl --user is-enabled ki` follows
 
 **Notes (2026-12-01)**
 - Tests: `tests/desktop/settings.sh` (screenshots), `tests/desktop/settings-live.sh`
   (model choice → ask, shortcut change and back, start at login, custom endpoint add
   and remove, setup card; ALL PASSED).
 - The ChatGPT sign-in from settings closes the popup and reopens settings with the
-  result (PLAN.md §4). It uses the same sign-in code as `kishi login chatgpt`, which
+  result (PLAN.md §4). It uses the same sign-in code as `ki login chatgpt`, which
   was verified live in M1; the close-and-reopen path itself wasn't run live (it would
   need a second browser sign-in).
 - The custom-endpoint form was verified live against OpenCode Go's public `/models`
@@ -413,7 +413,7 @@ Spec: PLAN.md §9 `project_for`, PROJECT.md §6.8.
   4. the recent project (≤ 10 min, in memory), `how: recent`
   5. none
 - [x] **Total budget about 200 ms,** only at popup time; log the method and timing with
-      `KISHI_DEBUG`.
+      `KI_DEBUG`.
 - [x] **In the popup:** the project name in faint text at the right of the input row;
       `Ctrl+D` detaches it.
 - [x] **The agent** receives `project`; the file tools work in that folder.
@@ -455,7 +455,7 @@ Spec: PLAN.md §9 `project_for`, PROJECT.md §6.8.
   - "how do I fix this?"
   - something unrelated to code
 
-  A script runs them with `kishi ask` (live, a credentialed model) and checks:
+  A script runs them with `ki ask` (live, a credentialed model) and checks:
   - explain → **no corrected code and no replacement**
   - fix → a replacement when it's a drop-in
   - ≤ about 4 short paragraphs; no headings
@@ -475,25 +475,25 @@ Spec: PLAN.md §9 `project_for`, PROJECT.md §6.8.
     recommended)
   - build and install
   - providers and how to add keys or sign in with ChatGPT (eligible plans; preview)
-  - **setup is automatic**: install, open kishi from the app launcher, finish the setup
-    card; no config editing (explain what kishi does to the session: runtime bind and
+  - **setup is automatic**: install, open ki from the app launcher, finish the setup
+    card; no config editing (explain what ki does to the session: runtime bind and
     blur, systemd user service, launcher entry, and how to remove it all)
   - the `Ctrl+Space` note (Hyprland takes it from every app; Zed uses it for completions)
   - adding any OpenAI-compatible provider from settings
   - a short **manual fallback** section in Lua syntax (`exec-once`, the bind, the blur
     `hl.layer_rule`) only for setups without uwsm/`graphical-session.target`
   - first run, keys, privacy (what is sent where), troubleshooting
-- [x] **The install script (`install.sh`):** `cargo build --release` → install `kishi`
+- [x] **The install script (`install.sh`):** `cargo build --release` → install `ki`
       to `~/.local/bin` → write the launcher entry. That's the only command a user runs.
-- [x] **Never edit the user's Hyprland config.** kishi's setup works at runtime (§9.1).
+- [x] **Never edit the user's Hyprland config.** ki's setup works at runtime (§9.1).
       Show checksums of `~/.config/hypr/*.lua` from the start and the end of the work.
 
 **Validation**
 - [x] The eval summary shows all cases passing (paste it).
-- [x] The install script runs; then, **with no further commands**: open kishi from the
+- [x] The install script runs; then, **with no further commands**: open ki from the
       launcher (launch the `.desktop` entry the way the launcher does, e.g. `gio launch`)
       → the setup card appears → after setup, `Ctrl+Space` opens the popup from the
-      installed binary, and `systemctl --user is-enabled kishi` is `enabled`.
+      installed binary, and `systemctl --user is-enabled ki` is `enabled`.
 - [x] Every README command was run once and worked.
 
 **Notes (2026-12-01)**
@@ -503,7 +503,7 @@ Spec: PLAN.md §9 `project_for`, PROJECT.md §6.8.
 - Performance: PLAN.md §13 (`tests/perf/measure.sh`).
 - No-terminal install: `tests/desktop/install-test.sh`, ALL PASSED. The setup card
   stays open after the model is chosen, with `Start at login` selected (PLAN.md §4).
-- README commands: all were run, with three exceptions. `kishi logout chatgpt` was only
+- README commands: all were run, with three exceptions. `ki logout chatgpt` was only
   exercised against the mock auth server (`full_login_registration_refresh_and_revocation`),
   because running it live would sign the user out of the ChatGPT plan. The `pacman` line
   wasn't run (needs sudo; the packages are installed: `pacman -Q` shows all four). The
@@ -531,7 +531,7 @@ run (paste the output):
 
 ## After v1 (2026-12-02)
 
-v1 is done. Sessions 3–4 added: no user CLI (`kishi-dev` for tests), the selection rules,
+v1 is done. Sessions 3–4 added: no user CLI (`ki-dev` for tests), the selection rules,
 macOS/Windows groundwork with CI on all three, headless UI tests and four overflow and
 sizing fixes. **The current list of what's left, in order, is HANDOFF.md §6;** this list
 is kept short to avoid two copies.

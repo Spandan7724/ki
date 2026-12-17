@@ -111,7 +111,7 @@ fn authorize_url_parameters() {
     let q = query_of(&a.url);
     assert_eq!(q["response_type"], "code");
     assert_eq!(q["client_id"], "dynamic_agent_client");
-    assert_eq!(q["agent_name_hint"], "kishi");
+    assert_eq!(q["agent_name_hint"], "ki");
     assert_eq!(q["redirect_uri"], "http://127.0.0.1:1455/auth/callback");
     assert_eq!(q["scope"], "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct");
     assert_eq!(q["resource"], "https://api.openai.com/v1");
@@ -154,7 +154,7 @@ fn full_login_registration_refresh_and_revocation() {
         });
         Ok(())
     };
-    unsafe { std::env::set_var("KISHI_CHATGPT_PORT", "18455") };
+    unsafe { std::env::set_var("KI_CHATGPT_PORT", "18455") };
     let account = gpt.login(&open, &|_| {}, &AtomicBool::new(false)).unwrap();
     assert_eq!(account.sub, "user-1");
     let t = gpt.tokens().unwrap();

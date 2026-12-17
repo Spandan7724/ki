@@ -1,5 +1,5 @@
 //! A scripted provider that replays turns from a JSON file, for offline end-to-end tests
-//! (`KISHI_SCRIPT=<file>` or `--script <file>`).
+//! (`KI_SCRIPT=<file>` or `--script <file>`).
 //!
 //! ```json
 //! { "turns": [

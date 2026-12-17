@@ -157,12 +157,12 @@ fn serve_one(stream: TcpStream, reqs: &Mutex<Vec<Recorded>>, handler: &Handler) 
     Ok(()) // one request per connection (`connection: close`)
 }
 
-/// Point kishi's data folders at a per-process temporary directory.
+/// Point ki's data folders at a per-process temporary directory.
 pub fn isolate() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        let dir = std::env::temp_dir().join(format!("kishi-test-home-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ki-test-home-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
-        unsafe { std::env::set_var("KISHI_HOME", &dir) };
+        unsafe { std::env::set_var("KI_HOME", &dir) };
     });
 }

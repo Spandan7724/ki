@@ -1,4 +1,4 @@
-//! How the shortcut (`kishi`) reaches the running app: a local socket, which is a Unix
+//! How the shortcut (`ki`) reaches the running app: a local socket, which is a Unix
 //! socket file on Linux and macOS and a per-user named pipe on Windows.
 
 use std::io::{BufRead, BufReader, Write};
@@ -30,14 +30,14 @@ pub enum Event {
 #[cfg(unix)]
 fn socket_path() -> std::path::PathBuf {
     let dir = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    dir.join("kishi.sock")
+    dir.join("ki.sock")
 }
 
 fn name() -> std::io::Result<Name<'static>> {
     #[cfg(unix)]
     return socket_path().to_fs_name::<interprocess::local_socket::GenericFilePath>().map(Name::into_owned);
     #[cfg(windows)]
-    return format!("kishi-{}", std::env::var("USERNAME").unwrap_or_default())
+    return format!("ki-{}", std::env::var("USERNAME").unwrap_or_default())
         .to_ns_name::<interprocess::local_socket::GenericNamespaced>()
         .map(Name::into_owned);
 }
@@ -54,7 +54,7 @@ pub fn cleanup() {
 
 /// Client side: send one command to the running app.
 pub fn send(command: &str) -> Result<()> {
-    let mut stream = connect().context("kishi isn't running")?;
+    let mut stream = connect().context("ki isn't running")?;
     writeln!(stream, "{command}")?;
     Ok(())
 }
@@ -75,7 +75,7 @@ pub fn send_starting(command: &str) -> Result<()> {
         std::os::unix::process::CommandExt::process_group(&mut daemon, 0);
         #[cfg(windows)]
         std::os::windows::process::CommandExt::creation_flags(&mut daemon, DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP);
-        daemon.spawn().context("starting kishi")?;
+        daemon.spawn().context("starting ki")?;
     }
     while start.elapsed() < std::time::Duration::from_secs(5) {
         if connect().is_ok() {
@@ -85,18 +85,18 @@ pub fn send_starting(command: &str) -> Result<()> {
         }
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    bail!("kishi didn't start in time")
+    bail!("ki didn't start in time")
 }
 
 /// Server side: bind the socket and forward commands as events. Runs on its own thread;
 /// the capture for `show` happens here, off the UI thread.
 pub fn serve(tx: UnboundedSender<Event>) -> Result<()> {
     if connect().is_ok() {
-        bail!("another kishi instance is already running");
+        bail!("another ki instance is already running");
     }
     // A socket file left by an app that didn't exit cleanly.
     cleanup();
-    let listener = ListenerOptions::new().name(name()?).create_sync().context("opening kishi's local socket")?;
+    let listener = ListenerOptions::new().name(name()?).create_sync().context("opening ki's local socket")?;
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
             let received = Instant::now();
@@ -110,7 +110,7 @@ pub fn serve(tx: UnboundedSender<Event>) -> Result<()> {
                 "hide" => Event::Hide,
                 "quit" => Event::Quit,
                 other => {
-                    eprintln!("kishi: unknown command {other:?}");
+                    eprintln!("ki: unknown command {other:?}");
                     continue;
                 }
             };

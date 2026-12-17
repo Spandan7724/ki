@@ -1,6 +1,6 @@
 //! API keys: resolved per request in the order keyring → `api_key_cmd` → environment
 //! variable. Saved keys go to the system keyring (Secret Service), with a 0600 file
-//! fallback at `~/.local/share/kishi/auth.json`.
+//! fallback at `~/.local/share/ki/auth.json`.
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -12,7 +12,7 @@ use std::sync::Mutex;
 
 use crate::{Error, Result};
 
-const SERVICE: &str = "kishi";
+const SERVICE: &str = "ki";
 
 /// Where secrets live. The system implementation uses the keyring; tests use memory.
 pub trait SecretStore: Send + Sync {
@@ -39,7 +39,7 @@ impl Default for SystemStore {
 
 impl SystemStore {
     fn entry(key: &str) -> Option<keyring::Entry> {
-        if std::env::var_os("KISHI_NO_KEYRING").is_some() {
+        if std::env::var_os("KI_NO_KEYRING").is_some() {
             return None;
         }
         keyring::Entry::new(SERVICE, key).ok()
@@ -170,7 +170,7 @@ fn shell(cmd: &str) -> Command {
 /// `cmd.exe /d /s /c "<cmd>"`: `/d` skips the user's AutoRun commands (their output would
 /// become part of the key), `/s` keeps the command's own quotes. The line is passed as is:
 /// Rust's argument escaping is for programs that parse arguments like C, which cmd doesn't.
-/// No console window: kishi is a GUI program, so cmd would otherwise open one.
+/// No console window: ki is a GUI program, so cmd would otherwise open one.
 #[cfg(windows)]
 fn shell(cmd: &str) -> Command {
     use std::os::windows::process::CommandExt;
@@ -258,7 +258,7 @@ mod tests {
         let dir = crate::tools::tempdir::Dir::new("keys");
         let s = SystemStore { file: dir.path().join("auth.json"), lock: Mutex::new(()) };
         // Force the file path (no keyring in this test).
-        unsafe { std::env::set_var("KISHI_NO_KEYRING", "1") };
+        unsafe { std::env::set_var("KI_NO_KEYRING", "1") };
         s.set("key:t", "secret").unwrap();
         #[cfg(unix)]
         assert_eq!(std::fs::metadata(dir.path().join("auth.json")).unwrap().permissions().mode() & 0o777, 0o600);

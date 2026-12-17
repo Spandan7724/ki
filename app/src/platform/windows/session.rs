@@ -15,7 +15,7 @@ use windows_sys::Win32::System::Registry::{
 use crate::platform::Session;
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const VALUE: &str = "kishi";
+const VALUE: &str = "ki";
 
 /// The `Run` registry key and a Start menu shortcut.
 pub struct Startup;
@@ -46,7 +46,7 @@ impl Session for Startup {
         let mut done = Vec::new();
         if run_value().is_some() {
             delete_run_value()?;
-            done.push("kishi no longer starts at login".into());
+            done.push("ki no longer starts at login".into());
         }
         let link = shortcut_path()?;
         if link.exists() {
@@ -61,7 +61,7 @@ fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
 }
 
-/// `"C:\...\kishi.exe" daemon`, as the `Run` key runs it at login.
+/// `"C:\...\ki.exe" daemon`, as the `Run` key runs it at login.
 fn run_command() -> String {
     format!("\"{}\" daemon", super::super::app_exe().display())
 }
@@ -85,7 +85,7 @@ impl Drop for RunKey {
     }
 }
 
-/// The command kishi's `Run` value holds, if it has one.
+/// The command ki's `Run` value holds, if it has one.
 fn run_value() -> Option<String> {
     let key = RunKey::open(KEY_QUERY_VALUE)?;
     let mut buf = [0u16; 1024];
@@ -113,10 +113,10 @@ fn delete_run_value() -> Result<()> {
     Ok(())
 }
 
-/// `%APPDATA%\Microsoft\Windows\Start Menu\Programs\kishi.lnk`.
+/// `%APPDATA%\Microsoft\Windows\Start Menu\Programs\ki.lnk`.
 fn shortcut_path() -> Result<PathBuf> {
     let appdata = std::env::var_os("APPDATA").context("APPDATA isn't set")?;
-    Ok(PathBuf::from(appdata).join(r"Microsoft\Windows\Start Menu\Programs\kishi.lnk"))
+    Ok(PathBuf::from(appdata).join(r"Microsoft\Windows\Start Menu\Programs\ki.lnk"))
 }
 
 /// A shortcut at `link` that runs `exe` with no arguments (which opens the popup).

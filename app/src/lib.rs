@@ -1,9 +1,9 @@
-//! kishi: a popup for asking about selected text. The `kishi` binary ships; `kishi-dev`
+//! ki: a popup for asking about selected text. The `ki` binary ships; `ki-dev`
 //! holds the commands tests and the eval use.
 
 macro_rules! debug {
     ($($t:tt)*) => {
-        if std::env::var_os("KISHI_DEBUG").is_some() { eprintln!("kishi: [{}] {}", kishi_agent::debug_stamp(), format!($($t)*)); }
+        if std::env::var_os("KI_DEBUG").is_some() { eprintln!("ki: [{}] {}", ki_agent::debug_stamp(), format!($($t)*)); }
     };
 }
 pub(crate) use debug;
@@ -31,7 +31,7 @@ fn load_fonts(cx: &mut App) {
         Cow::Borrowed(include_bytes!("../assets/fonts/JetBrainsMono-Regular.ttf").as_slice()),
     ];
     if let Err(e) = cx.text_system().add_fonts(fonts) {
-        eprintln!("kishi: couldn't load bundled fonts: {e:#}");
+        eprintln!("ki: couldn't load bundled fonts: {e:#}");
     }
 }
 
@@ -39,7 +39,7 @@ fn setup(cx: &mut App) -> config::Config {
     load_fonts(cx);
     ui::input::bind_keys(cx);
     popup::bind_keys(cx);
-    if kishi_agent::debug_enabled() {
+    if ki_agent::debug_enabled() {
         // Shortcuts only (never typed text): which key arrived and the action it matched.
         cx.observe_keystrokes(|e, _, _| {
             let m = &e.keystroke.modifiers;
@@ -77,7 +77,7 @@ pub fn run_daemon() {
         let config = setup(cx);
         let (tx, mut rx) = futures::channel::mpsc::unbounded();
         if let Err(e) = ipc::serve(tx) {
-            eprintln!("kishi: {e:#}");
+            eprintln!("ki: {e:#}");
             cx.quit();
             return;
         }

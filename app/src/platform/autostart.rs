@@ -7,7 +7,7 @@ use anyhow::{Context as _, Result, bail};
 
 use super::Session;
 
-const SERVICE: &str = "kishi.service";
+const SERVICE: &str = "ki.service";
 
 /// A systemd user service for start at login, and a freedesktop entry for app launchers.
 pub struct Systemd;
@@ -62,7 +62,7 @@ fn service_path() -> PathBuf {
 }
 
 fn desktop_path() -> PathBuf {
-    xdg("XDG_DATA_HOME", ".local/share").join("applications/kishi.desktop")
+    xdg("XDG_DATA_HOME", ".local/share").join("applications/ki.desktop")
 }
 
 /// `ExecStart` path: `%h/...` when the binary lives in the home folder.
@@ -85,7 +85,7 @@ fn quoted(s: &str) -> String {
 fn service_text(exe: &Path) -> String {
     format!(
         "[Unit]\n\
-         Description=kishi popup\n\
+         Description=ki popup\n\
          PartOf=graphical-session.target\n\
          After=graphical-session.target\n\
          \n\
@@ -104,7 +104,7 @@ fn desktop_text(exe: &Path) -> String {
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
-         Name=kishi\n\
+         Name=ki\n\
          Comment=Ask about selected text\n\
          Exec={}\n\
          Terminal=false\n\
@@ -168,20 +168,20 @@ mod tests {
     #[test]
     fn service_file() {
         let home = home();
-        let t = service_text(&home.join(".local/bin/kishi"));
-        assert!(t.contains("ExecStart=%h/.local/bin/kishi daemon\n"));
+        let t = service_text(&home.join(".local/bin/ki"));
+        assert!(t.contains("ExecStart=%h/.local/bin/ki daemon\n"));
         assert!(t.contains("WantedBy=graphical-session.target"));
         assert!(t.contains("PartOf=graphical-session.target"));
         assert!(t.contains("Restart=on-failure"));
-        let t = service_text(Path::new("/opt/my apps/kishi"));
-        assert!(t.contains("ExecStart=\"/opt/my apps/kishi\" daemon"));
+        let t = service_text(Path::new("/opt/my apps/ki"));
+        assert!(t.contains("ExecStart=\"/opt/my apps/ki\" daemon"));
     }
 
     #[test]
     fn desktop_file() {
-        let t = desktop_text(Path::new("/home/u/.local/bin/kishi"));
-        assert!(t.starts_with("[Desktop Entry]\nType=Application\nName=kishi\n"));
-        assert!(t.contains("Exec=/home/u/.local/bin/kishi\n"));
+        let t = desktop_text(Path::new("/home/u/.local/bin/ki"));
+        assert!(t.starts_with("[Desktop Entry]\nType=Application\nName=ki\n"));
+        assert!(t.contains("Exec=/home/u/.local/bin/ki\n"));
         assert!(t.contains("NoDisplay=false"));
         assert!(!t.contains("Icon="), "no icon");
     }

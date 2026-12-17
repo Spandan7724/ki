@@ -1,22 +1,22 @@
 //! Headless UI tests: GPUI's test platform with real text shaping (cosmic-text, the text
-//! system GPUI uses on Linux) and only kishi's bundled fonts, so every OS CI runs on lays out
+//! system GPUI uses on Linux) and only ki's bundled fonts, so every OS CI runs on lays out
 //! exactly the same. Tests check what a frame actually paints (each glyph and quad, clipped
 //! by its content mask), not just layout boxes. The native text systems can't be used here:
 //! macOS builds its platform only on the main thread, and Windows paints no glyphs headless.
 
 use gpui::{App, Bounds, Pixels, ScaledPixels, TestApp, Window, point, px, size};
 
-/// Point kishi's data folders at an empty per-process folder and keep keys off the system
+/// Point ki's data folders at an empty per-process folder and keep keys off the system
 /// keyring, so tests never read or write the user's config.
 pub fn isolate() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        let dir = std::env::temp_dir().join(format!("kishi-ui-test-home-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ki-ui-test-home-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         unsafe {
-            std::env::set_var("KISHI_HOME", &dir);
-            std::env::set_var("KISHI_NO_KEYRING", "1");
-            std::env::remove_var("KISHI_SCRIPT");
+            std::env::set_var("KI_HOME", &dir);
+            std::env::set_var("KI_NO_KEYRING", "1");
+            std::env::remove_var("KI_SCRIPT");
         }
     });
 }

@@ -1,10 +1,10 @@
-//! `~/.config/kishi/config.toml`: the chosen model, effort, shortcut, start-at-login and
+//! `~/.config/ki/config.toml`: the chosen model, effort, shortcut, start-at-login and
 //! custom providers. Never holds secrets (keys live in the keyring).
 
 use std::path::PathBuf;
 
 use anyhow::{Context as _, Result};
-use kishi_agent::providers::registry::CustomProvider;
+use ki_agent::providers::registry::CustomProvider;
 use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_SHORTCUT: &str = "CTRL + Space";
@@ -45,7 +45,7 @@ impl Projects {
 }
 
 pub fn path() -> PathBuf {
-    kishi_agent::paths::config_dir().join("config.toml")
+    ki_agent::paths::config_dir().join("config.toml")
 }
 
 impl Config {
@@ -84,7 +84,7 @@ impl Config {
     pub fn load_from(path: &std::path::Path) -> Self {
         match std::fs::read_to_string(path) {
             Ok(text) => Self::parse(&text).unwrap_or_else(|e| {
-                eprintln!("kishi: ignoring invalid {}: {e}", path.display());
+                eprintln!("ki: ignoring invalid {}: {e}", path.display());
                 Self { projects: Projects::with_defaults(), ..Default::default() }
             }),
             Err(_) => Self { projects: Projects::with_defaults(), ..Default::default() },
@@ -113,7 +113,7 @@ mod tests {
 
     #[test]
     fn round_trip() {
-        let dir = std::env::temp_dir().join(format!("kishi-config-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ki-config-{}", std::process::id()));
         let p = dir.join("config.toml");
         let c = Config {
             model: Some("inception/mercury-3".into()),
@@ -144,9 +144,9 @@ mod tests {
         assert_eq!(c.model, None, "no default model");
         assert_eq!(c.shortcut(), "CTRL + Space");
         assert_eq!(c.projects.search_roots, vec!["~/code"]);
-        let missing = Config::load_from(std::path::Path::new("/nonexistent/kishi.toml"));
+        let missing = Config::load_from(std::path::Path::new("/nonexistent/ki.toml"));
         assert_eq!(missing.model, None);
-        let dir = std::env::temp_dir().join(format!("kishi-config-bad-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ki-config-bad-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("c.toml"), "model = [unclosed").unwrap();
         assert_eq!(Config::load_from(&dir.join("c.toml")).model, None);

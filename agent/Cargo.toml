@@ -1,11 +1,11 @@
 [package]
-name = "kishi-agent"
+name = "ki-agent"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
 [lib]
-name = "kishi_agent"
+name = "ki_agent"
 path = "src/lib.rs"
 
 [dependencies]

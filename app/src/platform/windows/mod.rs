@@ -34,7 +34,7 @@ use super::{Capture, Desktop, Monitor, WindowInfo};
 /// `RegisterHotKey` fails with this when another app holds the combination.
 const ERROR_HOTKEY_ALREADY_REGISTERED: u32 = 1409;
 /// The hotkey thread's "check the request queue" message.
-const WM_KISHI_REQUEST: u32 = WM_APP + 1;
+const WM_KI_REQUEST: u32 = WM_APP + 1;
 const HOTKEY_ID: i32 = 1;
 
 pub struct Windows;
@@ -146,8 +146,8 @@ fn pointer_and_monitor() -> ((f32, f32), Monitor) {
             width: (w.right - w.left) as f32 / scale,
             height: (w.bottom - w.top) as f32 / scale,
         };
-        // KISHI_POINTER=x,y places the popup as if the pointer were there (tests).
-        let forced = std::env::var("KISHI_POINTER").ok().and_then(|v| {
+        // KI_POINTER=x,y places the popup as if the pointer were there (tests).
+        let forced = std::env::var("KI_POINTER").ok().and_then(|v| {
             let (x, y) = v.split_once(',')?;
             Some((x.trim().parse().ok()?, y.trim().parse().ok()?))
         });
@@ -185,7 +185,7 @@ fn foreground_window() -> Option<WindowInfo> {
 
 /// Give `hwnd` keyboard focus. Windows only lets the app that received the last input take
 /// the foreground, and the hotkey doesn't count, so the popup would open without focus.
-/// Input kishi sends itself does count: a mouse move of zero, which no app reacts to
+/// Input ki sends itself does count: a mouse move of zero, which no app reacts to
 /// (GPUI's own activation taps Alt, which shows keyboard hints in the app behind).
 ///
 /// # Safety
@@ -230,7 +230,7 @@ fn request(req: Request) -> Result<(), u32> {
     let (reply, answer) = mpsc::channel();
     t.requests.send((req, reply)).map_err(|_| 0u32)?;
     // SAFETY: posting to a thread that has a message queue (made before its id was sent).
-    if unsafe { PostThreadMessageW(t.id, WM_KISHI_REQUEST, 0, 0) } == 0 {
+    if unsafe { PostThreadMessageW(t.id, WM_KI_REQUEST, 0, 0) } == 0 {
         return Err(unsafe { GetLastError() });
     }
     answer.recv().map_err(|_| 0u32)?
@@ -250,15 +250,15 @@ fn start_thread() -> HotkeyThread {
                 match msg.message {
                     WM_HOTKEY => {
                         crate::debug!("hotkey pressed");
-                        // The same path as running `kishi`: capture, then show or hide. Off this
+                        // The same path as running `ki`: capture, then show or hide. Off this
                         // thread, so the queue keeps draining.
                         std::thread::spawn(|| {
                             if let Err(e) = crate::ipc::send("toggle") {
-                                eprintln!("kishi: {e:#}");
+                                eprintln!("ki: {e:#}");
                             }
                         });
                     }
-                    WM_KISHI_REQUEST => {
+                    WM_KI_REQUEST => {
                         while let Ok((req, reply)) = rx.try_recv() {
                             UnregisterHotKey(std::ptr::null_mut(), HOTKEY_ID);
                             let result = match req {

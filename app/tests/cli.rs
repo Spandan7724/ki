@@ -1,5 +1,5 @@
-//! kishi end to end, without a desktop, credentials or the network: the shipped binary
-//! refuses commands, and `kishi-dev` answers from scripts and from a local mock server
+//! ki end to end, without a desktop, credentials or the network: the shipped binary
+//! refuses commands, and `ki-dev` answers from scripts and from a local mock server
 //! standing in for an OpenAI-compatible endpoint.
 
 use std::io::{BufRead, BufReader, Read, Write};
@@ -16,13 +16,13 @@ fn script(name: &str) -> String {
     repo().join("tests/fixtures").join(name).to_string_lossy().into_owned()
 }
 
-/// A fresh, empty kishi home for one test.
+/// A fresh, empty ki home for one test.
 struct Home(PathBuf);
 
 impl Home {
     fn new() -> Self {
         static N: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!("kishi-cli-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        let dir = std::env::temp_dir().join(format!("ki-cli-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("config")).unwrap();
         Home(dir)
@@ -36,15 +36,15 @@ impl Home {
         std::fs::read_to_string(self.0.join("cache/models.json")).unwrap_or_default()
     }
 
-    fn kishi(&self, args: &[&str]) -> Output {
-        self.run(env!("CARGO_BIN_EXE_kishi-dev"), args)
+    fn ki(&self, args: &[&str]) -> Output {
+        self.run(env!("CARGO_BIN_EXE_ki-dev"), args)
     }
 
     fn run(&self, exe: &str, args: &[&str]) -> Output {
         let mut cmd = Command::new(exe);
-        cmd.args(args).env("KISHI_HOME", &self.0).env("KISHI_NO_KEYRING", "1").env("KISHI_HTTP_BACKOFF_MS", "1");
+        cmd.args(args).env("KI_HOME", &self.0).env("KI_NO_KEYRING", "1").env("KI_HTTP_BACKOFF_MS", "1");
         for (k, _) in std::env::vars() {
-            if k.ends_with("_API_KEY") || k == "KISHI_SCRIPT" || k == "KISHI_DEBUG" {
+            if k.ends_with("_API_KEY") || k == "KI_SCRIPT" || k == "KI_DEBUG" {
                 cmd.env_remove(k);
             }
         }
@@ -153,9 +153,9 @@ impl Drop for MockServer {
 fn shipped_binary_has_no_command_line() {
     let home = Home::new();
     for args in [&["ask", "x"][..], &["models"], &["--help"], &["toggle"]] {
-        let out = home.run(env!("CARGO_BIN_EXE_kishi"), args);
+        let out = home.run(env!("CARGO_BIN_EXE_ki"), args);
         assert_eq!(out.status.code(), Some(2), "{args:?}");
-        assert!(stderr(&out).starts_with("kishi has no command line."), "{args:?}: {}", stderr(&out));
+        assert!(stderr(&out).starts_with("ki has no command line."), "{args:?}: {}", stderr(&out));
         assert!(stdout(&out).is_empty());
     }
 }
@@ -165,7 +165,7 @@ fn shipped_binary_has_no_command_line() {
 #[test]
 fn ask_streams_a_scripted_explanation() {
     let home = Home::new();
-    let out = home.kishi(&["ask", "--script", &script("explain.json"), "--selection", "args[2]", ""]);
+    let out = home.ki(&["ask", "--script", &script("explain.json"), "--selection", "args[2]", ""]);
     assert!(out.status.success(), "{}", stderr(&out));
     let text = stdout(&out);
     assert!(text.contains("`args[2]` reaches into the `args` Vec"), "{text}");
@@ -175,7 +175,7 @@ fn ask_streams_a_scripted_explanation() {
 #[test]
 fn ask_prints_a_proposed_replacement() {
     let home = Home::new();
-    let out = home.kishi(&["ask", "--script", &script("replace.json"), "fix it"]);
+    let out = home.ki(&["ask", "--script", &script("replace.json"), "fix it"]);
     assert!(out.status.success(), "{}", stderr(&out));
     assert!(stdout(&out).contains("[replacement] REPLACED\n[done completed]"), "{}", stdout(&out));
 }
@@ -183,9 +183,9 @@ fn ask_prints_a_proposed_replacement() {
 #[test]
 fn ask_error_is_one_line_and_fails() {
     let home = Home::new();
-    let out = home.kishi(&["ask", "--script", &script("error.json"), "x"]);
+    let out = home.ki(&["ask", "--script", &script("error.json"), "x"]);
     assert_eq!(out.status.code(), Some(1));
-    assert_eq!(stderr(&out).trim(), "kishi-dev: Rate limited by Inception. Try again in a moment.");
+    assert_eq!(stderr(&out).trim(), "ki-dev: Rate limited by Inception. Try again in a moment.");
 }
 
 // ---------------------------------------------------------------- arguments and setup
@@ -193,17 +193,17 @@ fn ask_error_is_one_line_and_fails() {
 #[test]
 fn ask_help_and_unknown_options() {
     let home = Home::new();
-    let help = home.kishi(&["ask", "--help"]);
+    let help = home.ki(&["ask", "--help"]);
     assert_eq!(help.status.code(), Some(1));
-    assert!(stderr(&help).contains("usage: kishi-dev ask"), "{}", stderr(&help));
-    let bad = home.kishi(&["ask", "--bogus", "x"]);
+    assert!(stderr(&help).contains("usage: ki-dev ask"), "{}", stderr(&help));
+    let bad = home.ki(&["ask", "--bogus", "x"]);
     assert!(stderr(&bad).contains("unknown option --bogus"), "{}", stderr(&bad));
 }
 
 #[test]
 fn ask_without_a_model_says_how_to_pick_one() {
     let home = Home::new();
-    let out = home.kishi(&["ask", "x"]);
+    let out = home.ki(&["ask", "x"]);
     assert_eq!(out.status.code(), Some(1));
     assert!(stderr(&out).contains("no model chosen"), "{}", stderr(&out));
 }
@@ -216,12 +216,12 @@ fn custom_endpoint_lists_models_and_answers() {
     let server = MockServer::start();
     home.config(&server.config());
 
-    let models = home.kishi(&["models", "mock"]);
+    let models = home.ki(&["models", "mock"]);
     assert!(models.status.success(), "{}", stderr(&models));
     assert_eq!(stdout(&models), "# Mock (mock): 2 models\nmock/mock-large\nmock/mock-small\n");
     assert!(home.cache().contains("mock-large"));
 
-    let ask = home.kishi(&["ask", "--selection", "args[2]", ""]);
+    let ask = home.ki(&["ask", "--selection", "args[2]", ""]);
     assert!(ask.status.success(), "{}", stderr(&ask));
     assert_eq!(stdout(&ask), "`args[2]` moves it.\n[done completed]\n");
     let requests = server.requests.lock().unwrap().clone();
@@ -234,7 +234,7 @@ fn failed_refresh_keeps_the_cached_list() {
     let home = Home::new();
     let server = MockServer::start();
     home.config(&server.config());
-    assert!(home.kishi(&["models", "mock"]).status.success());
+    assert!(home.ki(&["models", "mock"]).status.success());
     let port = server.port;
     drop(server);
     std::thread::sleep(std::time::Duration::from_millis(100));
@@ -243,7 +243,7 @@ fn failed_refresh_keeps_the_cached_list() {
     home.config(&format!(
         "[[providers]]\nid = \"mock\"\nname = \"Mock\"\nbase_url = \"http://127.0.0.1:{port}/v1\"\napi_key_cmd = \"echo test-key\"\n"
     ));
-    let out = home.kishi(&["models", "mock"]);
+    let out = home.ki(&["models", "mock"]);
     let text = stdout(&out);
     assert!(text.contains("showing the cached list") && text.contains("mock/mock-large"), "{text}");
     assert!(home.cache().contains("mock-large"));

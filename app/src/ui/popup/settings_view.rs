@@ -4,9 +4,9 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 use gpui::{AnyElement, Context, Focusable, Keystroke, Window, div, prelude::*, px};
-use kishi_agent::models::{self, ProviderModels};
-use kishi_agent::providers::registry::CustomProvider;
-use kishi_agent::{Registry, providers::ProviderDef};
+use ki_agent::models::{self, ProviderModels};
+use ki_agent::providers::registry::CustomProvider;
+use ki_agent::{Registry, providers::ProviderDef};
 
 use super::Popup;
 use crate::agent_bridge::AppState;

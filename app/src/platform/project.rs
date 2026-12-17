@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime};
 
-use kishi_agent::{ProjectContext, ProjectHow};
+use ki_agent::{ProjectContext, ProjectHow};
 
 pub const BUDGET: Duration = Duration::from_millis(200);
 const RECENT_FOR: Duration = Duration::from_secs(10 * 60);
@@ -289,7 +289,7 @@ mod tests {
     struct Tmp(PathBuf);
     impl Tmp {
         fn new(tag: &str) -> Self {
-            let p = std::env::temp_dir().join(format!("kishi-project-{tag}-{}", std::process::id()));
+            let p = std::env::temp_dir().join(format!("ki-project-{tag}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&p);
             std::fs::create_dir_all(&p).unwrap();
             Self(p)
@@ -321,7 +321,7 @@ mod tests {
         assert_eq!(title_files("nvim lib.rs [+]"), vec!["lib.rs"]);
         assert!(title_files("doc.rust-lang.org — What is ownership? - Zen Browser").is_empty());
         assert!(title_files("Version 1.2.3").is_empty() || !title_files("Version 1.2.3").contains(&"1.2.3".to_string()));
-        assert!(title_files("~/code/kishi").is_empty());
+        assert!(title_files("~/code/ki").is_empty());
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # Windows: what's built, what to check, what to fix
 
-> Part of the kishi docs ([HANDOFF.md](HANDOFF.md) is the overall state; this file is the
+> Part of the ki docs ([HANDOFF.md](HANDOFF.md) is the overall state; this file is the
 > Windows port in full). Paths are relative to the repository root. Written 2026-12-03.
 >
 > **`docs/` is gitignored.** On a Windows PC, copy this folder over with the clone, or the
@@ -29,7 +29,7 @@ machine, `vm/`). It has **not yet run on real Windows hardware**. Everything in 
 
 | Commit | What |
 |---|---|
-| `877fd64` | `static_vcruntime` (bundles `VCRUNTIME140.dll`); `windows_subsystem = "windows"` on `kishi` |
+| `877fd64` | `static_vcruntime` (bundles `VCRUNTIME140.dll`); `windows_subsystem = "windows"` on `ki` |
 | `b14437e` | popup clipped to the card with `SetWindowRgn`; opaque card outside Linux |
 | `7d10699` | `RegisterHotKey`; capture (foreground window, pointer, monitor); focus on open |
 | `1372f6f` | selection (UI Automation + guarded Ctrl+C); Replace |
@@ -46,13 +46,13 @@ machine, `vm/`). It has **not yet run on real Windows hardware**. Everything in 
 | `app/src/platform/windows/selection.rs` | Reading the selection (UI Automation, then the guarded Ctrl+C) |
 | `app/src/platform/windows/clipboard.rs` | Clipboard save/restore/set, `SendInput` Ctrl+letter, the copy fallback |
 | `app/src/platform/windows/session.rs` | `Session`: `Run` registry value, Start menu `.lnk`, removal |
-| `app/src/platform/mod.rs` | picks the Windows `Desktop`/`Session`; `app_exe()` prefers `%LOCALAPPDATA%\Programs\kishi\kishi.exe` |
+| `app/src/platform/mod.rs` | picks the Windows `Desktop`/`Session`; `app_exe()` prefers `%LOCALAPPDATA%\Programs\ki\ki.exe` |
 | `app/src/ui/popup.rs` | `hwnd()`, `clip_to_card()` (window region), the call to `bring_to_front` after open, close on deactivation |
 | `app/src/ui/theme.rs` | `card_bg()`: opaque outside Linux |
 | `app/src/main.rs` | `windows_subsystem = "windows"` |
 | `app/build.rs` | `static_vcruntime::metabuild()` |
 | `agent/src/auth/keys.rs` | `shell()`: `sh -c` on Unix, `cmd /d /s /c` on Windows |
-| `install.ps1` | build, copy to `%LOCALAPPDATA%\Programs\kishi`, Start menu shortcut, restart if start-at-login is on |
+| `install.ps1` | build, copy to `%LOCALAPPDATA%\Programs\ki`, Start menu shortcut, restart if start-at-login is on |
 
 Dependencies (Windows only): `windows-sys 0.61` (Win32 calls), `windows 0.62` (COM: UI
 Automation, `IShellLinkW`; the version GPUI already uses), `raw-window-handle 0.6`;
@@ -61,14 +61,14 @@ build dependency `static_vcruntime` (no-op elsewhere).
 ### The flow
 1. **Hotkey.** `RegisterHotKey` on a dedicated thread with a message loop
    (`GetMessageW`). Register/unregister requests reach it through a channel plus a
-   `WM_APP+1` thread message. `WM_HOTKEY` → `ipc::send("toggle")` to kishi's own socket
-   (named pipe `kishi-<USERNAME>`), the same path as running `kishi`.
+   `WM_APP+1` thread message. `WM_HOTKEY` → `ipc::send("toggle")` to ki's own socket
+   (named pipe `ki-<USERNAME>`), the same path as running `ki`.
 2. **Capture** (on the socket thread, before the popup exists):
    - foreground window: `GetForegroundWindow`, title, PID; "class" = the exe's file stem
      lowercased (`notepad`, `msedge`, `windowsterminal`), which decides the quote font
      (`ui/quote.rs::is_prose_app`)
    - pointer and the monitor's **work area** in GPUI logical pixels (physical ÷ the
-     monitor's DPI scale from `GetDpiForMonitor`); `KISHI_POINTER=x,y` overrides
+     monitor's DPI scale from `GetDpiForMonitor`); `KI_POINTER=x,y` overrides
    - selection (below)
 3. **Selection.** On its own thread with a **300 ms** limit:
    - UI Automation: focused element → password field? skip → `TextPattern` →
@@ -88,30 +88,30 @@ build dependency `static_vcruntime` (no-op elsewhere).
    click-through. Then `bring_to_front(hwnd)`.
 5. **Focus.** Windows only lets the process that got the last input event take the
    foreground; a hotkey doesn't count. `bring_to_front` sends `SendInput` of a **zero
-   mouse move** (counts as kishi's input, no app reacts), then `SetForegroundWindow`.
+   mouse move** (counts as ki's input, no app reacts), then `SetForegroundWindow`.
 6. **Closing.** On deactivation (`observe_window_activation`) the popup closes: a click
    anywhere else closes it **and reaches that app** (unlike Linux's click catcher).
 7. **Replace.** After the popup closes: `clipboard::set_text` (stays on the clipboard),
    wait ≤ 300 ms for the source window to be in front, else `bring_to_front(source)` and
    wait again, else fail with "the text is on the clipboard". Then Ctrl+V via `SendInput`.
 8. **Session.** Start at login = `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
-   value `kishi` = `"<app_exe>" daemon`. Start menu `%APPDATA%\Microsoft\Windows\Start
-   Menu\Programs\kishi.lnk` → `app_exe()`, rewritten at every start. `start_app()` is
-   false, so `kishi` (no args) starts the daemon itself (`DETACHED_PROCESS`).
+   value `ki` = `"<app_exe>" daemon`. Start menu `%APPDATA%\Microsoft\Windows\Start
+   Menu\Programs\ki.lnk` → `app_exe()`, rewritten at every start. `start_app()` is
+   false, so `ki` (no args) starts the daemon itself (`DETACHED_PROCESS`).
 9. **Keys.** `keyring` 4 uses **Windows Credential Manager**; fallback file
-   `%LOCALAPPDATA%\kishi\auth.json`. `api_key_cmd` runs as `%ComSpec% /d /s /c "<cmd>"`
+   `%LOCALAPPDATA%\ki\auth.json`. `api_key_cmd` runs as `%ComSpec% /d /s /c "<cmd>"`
    (`raw_arg`, `CREATE_NO_WINDOW`).
 
 ### Data on Windows
 | What | Where |
 |---|---|
-| Config | `%APPDATA%\kishi\config.toml` |
-| Key fallback file, ChatGPT host id | `%LOCALAPPDATA%\kishi\` |
-| Model cache | `%LOCALAPPDATA%\kishi\cache\models.json` |
-| Binary (installed) | `%LOCALAPPDATA%\Programs\kishi\kishi.exe` |
-| Start at login | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` → `kishi` |
-| Start menu entry | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\kishi.lnk` |
-| Socket | named pipe `\\.\pipe\kishi-<USERNAME>` |
+| Config | `%APPDATA%\ki\config.toml` |
+| Key fallback file, ChatGPT host id | `%LOCALAPPDATA%\ki\` |
+| Model cache | `%LOCALAPPDATA%\ki\cache\models.json` |
+| Binary (installed) | `%LOCALAPPDATA%\Programs\ki\ki.exe` |
+| Start at login | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` → `ki` |
+| Start menu entry | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\ki.lnk` |
+| Socket | named pipe `\\.\pipe\ki-<USERNAME>` |
 
 ## 3. Setting up on a real Windows PC
 
@@ -121,22 +121,22 @@ build dependency `static_vcruntime` (no-op elsewhere).
    1.100.0; rustup fetches it on the first build.
 2. **Clone** and copy `docs/` in from the Linux machine.
 3. **Install:** `powershell -ExecutionPolicy Bypass -File install.ps1`. Then open
-   **kishi** from the Start menu → setup card.
-4. **Logs for anything that misbehaves:** quit kishi (Task Manager, or
-   `Get-Process kishi | Stop-Process`), then in **cmd** (PowerShell 5 doesn't stream a GUI
+   **ki** from the Start menu → setup card.
+4. **Logs for anything that misbehaves:** quit ki (Task Manager, or
+   `Get-Process ki | Stop-Process`), then in **cmd** (PowerShell 5 doesn't stream a GUI
    program's stderr to a file):
    ```
-   set KISHI_DEBUG=1
-   %LOCALAPPDATA%\Programs\kishi\kishi.exe daemon 2> %TEMP%\kishi.log
+   set KI_DEBUG=1
+   %LOCALAPPDATA%\Programs\ki\ki.exe daemon 2> %TEMP%\ki.log
    ```
    The log shows: `hotkey … registered`, `hotkey pressed`, `selection via UI Automation:
    …` / `selection via Ctrl+C: …`, `card height`, `brought 0x… to front: true`,
    `popup active: true/false`, `command → first frame N ms`, `replace: pasted …`.
-5. **Scripted answers** (no model needed): `set KISHI_SCRIPT=<repo>\tests\fixtures\flow.json`
+5. **Scripted answers** (no model needed): `set KI_SCRIPT=<repo>\tests\fixtures\flow.json`
    before starting the daemon: Enter explains, any question gets a fix with a
    replacement (for Replace tests).
-6. **Reset:** settings → Remove from this computer; delete `%APPDATA%\kishi` and
-   `%LOCALAPPDATA%\kishi` for a true first run.
+6. **Reset:** settings → Remove from this computer; delete `%APPDATA%\ki` and
+   `%LOCALAPPDATA%\ki` for a true first run.
 7. **Tests on Windows:** `cargo test --workspace` (the UI tests and CLI tests run there too).
 
 ## 4. The checklist
@@ -145,31 +145,31 @@ Each item: **how** to check it, what's **expected**, and **if it fails**, where 
 Tick with `[x]` and a dated note.
 
 ### 4.1 Build and install
-- [ ] **Native release build.** `install.ps1` (`cargo build --release -p kishi`).
+- [ ] **Native release build.** `install.ps1` (`cargo build --release -p ki`).
   Expected: builds; GPUI's `build.rs` runs `fxc.exe`. If it fails with "Failed to find
   fxc.exe": the Windows SDK is missing; `GPUI_FXC_PATH` can point at it. (Cross-compiled
   release builds from Linux can't do this; see §6.)
 - [ ] **Runs on a clean user account** (no Visual C++ Redistributable). Expected: starts.
   If `VCRUNTIME140.dll was not found`: `static_vcruntime` didn't apply (`app/build.rs`).
-- [ ] **`cargo install --git <repo> kishi --bin kishi`** (with `cargo +1.100.0`). Expected:
-  installs to `~\.cargo\bin\kishi.exe` and runs. Note `app_exe()` prefers
-  `%LOCALAPPDATA%\Programs\kishi\kishi.exe` if both exist.
-- [ ] **Reinstall over a running kishi.** Expected: `install.ps1` stops it, replaces the exe,
+- [ ] **`cargo install --git <repo> ki --bin ki`** (with `cargo +1.100.0`). Expected:
+  installs to `~\.cargo\bin\ki.exe` and runs. Note `app_exe()` prefers
+  `%LOCALAPPDATA%\Programs\ki\ki.exe` if both exist.
+- [ ] **Reinstall over a running ki.** Expected: `install.ps1` stops it, replaces the exe,
   restarts it if start at login is on.
 - [ ] **SmartScreen / Defender.** An unsigned exe built locally normally isn't flagged;
   note if Defender quarantines it or slows its start.
 
 ### 4.2 First run and settings
-- [ ] Start menu → kishi → **setup card** (VM ✅). Choose a model; Start at login.
+- [ ] Start menu → ki → **setup card** (VM ✅). Choose a model; Start at login.
 - [ ] **Shortcut change** in settings (press a new combination). Expected: applied at once
   (`apply_shortcut` → re-register). If it says "already used by another app": a real
   conflict (e.g. `Ctrl+Alt+…` used by a driver tool). Test a combination with Win
   (`Win+Shift+K`) too; Windows reserves many `Win+` keys.
-- [ ] **Shortcut while kishi isn't running yet** after a fresh login with start at login
+- [ ] **Shortcut while ki isn't running yet** after a fresh login with start at login
   off: nothing should happen (expected; no service).
 - [ ] **API key pasted in settings** lands in **Credential Manager** (Control Panel →
-  Credential Manager → Windows Credentials → entries for kishi). If not, it went to
-  `%LOCALAPPDATA%\kishi\auth.json` (log: `keyring write failed`).
+  Credential Manager → Windows Credentials → entries for ki). If not, it went to
+  `%LOCALAPPDATA%\ki\auth.json` (log: `keyring write failed`).
 - [ ] **ChatGPT sign-in from settings.** The browser opens (`rundll32 url.dll,…`), the
   loopback listener on `127.0.0.1:1455` completes it. Watch for a **Windows Firewall
   prompt** (loopback shouldn't need one). **Likely problem:** the tokens are saved as
@@ -282,7 +282,7 @@ Also check:
   2. likely window + renderer creation per open; fix by **keeping one hidden popup
      window** and moving/showing it (`SetWindowPos` with the HWND) instead of creating one
      each time, or by a warm-up like Linux's (`popup::warm_up` is a no-op outside Linux)
-- [ ] **Idle CPU 0%** (Task Manager details: kishi at 0 with nothing open; the hotkey thread
+- [ ] **Idle CPU 0%** (Task Manager details: ki at 0 with nothing open; the hotkey thread
   sleeps in `GetMessageW`).
 - [ ] **Memory** idle and while answering (Linux: ~25 MB own memory idle).
 - [ ] **UI Automation time** per app (log); some apps are slow to answer.
@@ -290,10 +290,10 @@ Also check:
 ### 4.8 Lifecycle
 - [ ] **Start at login** after a real reboot (VM ✅), and after sign-out/sign-in.
 - [ ] **Sleep/resume, lock/unlock:** the hotkey still works.
-- [ ] **Two users on one PC** (fast user switching): each has their own kishi (per-user
+- [ ] **Two users on one PC** (fast user switching): each has their own ki (per-user
   pipe name).
-- [ ] **kishi crashes:** no service restarts it (unlike systemd's `Restart=on-failure`);
-  the next `kishi` launch starts it. Decide whether that's enough.
+- [ ] **ki crashes:** no service restarts it (unlike systemd's `Restart=on-failure`);
+  the next `ki` launch starts it. Decide whether that's enough.
 
 ### 4.9 Input
 - [ ] **IME** (Japanese, Chinese, Korean) in the popup's input: composition shows, commits.
@@ -329,21 +329,21 @@ Everything above "VM ✅" was checked this way; use it to iterate before a hardw
 - **Start:** `vm/start.sh` (headless; VNC `127.0.0.1:5930` to watch). Reinstall Windows
   from scratch: delete `vm/win11.qcow2`, recreate it (`qemu-img create -f qcow2 … 80G`),
   copy a fresh `OVMF_VARS`, `vm/start.sh install`, then tap Enter at "press any key".
-  `vm/make-unattend.py` writes the answer file (local admin `kishi`, password in
+  `vm/make-unattend.py` writes the answer file (local admin `ki`, password in
   `vm/password.txt`, auto-logon, OpenSSH with `vm/ssh_key`).
 - **Commands:** `vm/ssh.sh '<powershell>'`. **Programs on the desktop:** `vm/gui.sh 'C:\…\x.exe' args`
   (a one-off scheduled task; SSH sessions can't show windows). **Screen and input:**
   `vm/qmp.py shot FILE.png | key ctrl-spc | type 'text' | click X Y` (type slowly; QEMU
   keys are hardware keys to Windows, so the hotkey fires).
-- **Build:** `XWIN_ACCEPT_LICENSE=1 cargo xwin build --target x86_64-pc-windows-msvc -p kishi`
+- **Build:** `XWIN_ACCEPT_LICENSE=1 cargo xwin build --target x86_64-pc-windows-msvc -p ki`
   (debug only: a cross-compiled release build fails because GPUI's `build.rs` only runs
   `fxc.exe` on Windows; `CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true … --release` gives an
   optimized build that compiles shaders at runtime). Debug builds read GPUI's shaders
   from `CARGO_MANIFEST_DIR`, a Linux path that Windows reads as `C:\home\spandan\…`; the
   VM has `shaders.hlsl` and `alpha_correction.hlsl` copied there.
-- **Run kishi there:** copy to `C:\kishi\`; `vm/gui.sh powershell.exe -WindowStyle Hidden
-  -ExecutionPolicy Bypass -File C:\kishi\daemon.ps1` (debug log at `C:\kishi\daemon.log`,
-  scripted `flow.json`); `C:\kishi\dev.ps1 TEXT` opens a `kishi-dev dev` popup.
+- **Run ki there:** copy to `C:\ki\`; `vm/gui.sh powershell.exe -WindowStyle Hidden
+  -ExecutionPolicy Bypass -File C:\ki\daemon.ps1` (debug log at `C:\ki\daemon.log`,
+  scripted `flow.json`); `C:\ki\dev.ps1 TEXT` opens a `ki-dev dev` popup.
 - **Tests there:** `vm/cli-tests.sh` (CLI tests with this machine's paths mirrored under
   `C:\home\…`). Unit tests: `cargo xwin test … --no-run`, copy the exe, run with a filter;
   the agent's test exe needs `RUSTFLAGS="-C target-feature=+crt-static"` (only `app` has
@@ -352,7 +352,7 @@ Everything above "VM ✅" was checked this way; use it to iterate before a hardw
   it); a scheduled task won't start while its last run is still going (hence one task per
   launch); the VM drops fast keystrokes; it has no GPU (acrylic is black, rendering is
   software).
-- **Current VM state:** kishi at `C:\kishi\kishi.exe` (an optimized runtime-shader build),
+- **Current VM state:** ki at `C:\ki\ki.exe` (an optimized runtime-shader build),
   config with `model = "inception/mercury-3"` (no key there), start at login off, display
   scaling set back to 100% from the next sign-in.
 
@@ -362,7 +362,7 @@ Everything above "VM ✅" was checked this way; use it to iterate before a hardw
   and the desktop set (`focus`, `replace`, `flow`, `lifecycle`, `sizing`) on Hyprland,
   with nothing else running (a build in parallel made `focus.sh` fail once). New text in
   the popup gets a headless UI test (`app/src/ui/popup/tests.rs`).
-- **Windows checks:** `cargo xwin clippy --target x86_64-pc-windows-msvc -p kishi --all-targets -- -D warnings`
+- **Windows checks:** `cargo xwin clippy --target x86_64-pc-windows-msvc -p ki --all-targets -- -D warnings`
   before committing; CI also runs clippy and tests on Windows.
 - **Stop at the first failure** in check-and-commit sequences (`set -e`); two commits
   once went in broken because a chain carried on past a clippy error.

@@ -1,11 +1,11 @@
-//! Placeholder for systems kishi doesn't support yet (macOS): the app builds and runs, but
+//! Placeholder for systems ki doesn't support yet (macOS): the app builds and runs, but
 //! nothing is captured, pasted or started at login.
 
 use anyhow::{Result, bail};
 
 use super::{Capture, Desktop, Session, WindowInfo};
 
-const NOT_YET: &str = "kishi doesn't support this system yet";
+const NOT_YET: &str = "ki doesn't support this system yet";
 
 pub struct Unsupported;
 

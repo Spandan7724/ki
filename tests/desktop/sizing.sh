@@ -4,27 +4,27 @@
 # before Hyprland's first configure used to be dropped, leaving the card squashed into the
 # first guess. Layout itself (nothing outside the card) is covered by `cargo test`.
 source "$(dirname "$0")/lib.sh"
-export KISHI_HOME; KISHI_HOME=$(mktemp -d /tmp/kishi-sizing-home.XXXX)
-export KISHI_NO_KEYRING=1
-LOG=/tmp/kishi-work/sizing.log
+export KI_HOME; KI_HOME=$(mktemp -d /tmp/ki-sizing-home.XXXX)
+export KI_NO_KEYRING=1
+LOG=/tmp/ki-work/sizing.log
 SHADOW_PAD=24
 FAILS=0
 LONG=$(printf 'abcdefghij%.0s' $(seq 25))
 
 open_popup() { # SCRIPT POINTER SELECTION
   : >"$LOG"
-  KISHI_SCRIPT=$ROOT/tests/fixtures/$1 KISHI_POINTER=$2 KISHI_DEBUG=1 "$DEV" dev "$3" 2>>"$LOG" &
+  KI_SCRIPT=$ROOT/tests/fixtures/$1 KI_POINTER=$2 KI_DEBUG=1 "$DEV" dev "$3" 2>>"$LOG" &
   DEV_PID=$!
   for _ in $(seq 40); do layer_up && break; sleep 0.1; done
 }
 close_popup() { keys -k Escape >/dev/null; sleep 0.4; kill "$DEV_PID" 2>/dev/null; wait "$DEV_PID" 2>/dev/null; DEV_PID=; }
 
-check() { # NAME: the layer's height equals the last card height kishi measured, plus the margin
+check() { # NAME: the layer's height equals the last card height ki measured, plus the margin
   sleep 0.6
   local card layer want
   card=$(grep -o 'card height [0-9.]*' "$LOG" | tail -1 | awk '{print $3}')
   layer=$(layer_geom | sed 's/.*x//')
-  [ -z "$card" ] && { echo "FAIL  $1: kishi logged no card height"; FAILS=$((FAILS + 1)); return; }
+  [ -z "$card" ] && { echo "FAIL  $1: ki logged no card height"; FAILS=$((FAILS + 1)); return; }
   want=$(python3 -c "print(round($card + 2 * $SHADOW_PAD))")
   if python3 -c "import sys; sys.exit(0 if abs($layer - $card - 2 * $SHADOW_PAD) <= 1 else 1)"; then
     echo "PASS  $1 (layer $layer, card $card)"
@@ -54,6 +54,6 @@ else
   echo "FAIL  the terminal window never appeared"; FAILS=$((FAILS + 1))
 fi
 kill "$TERM_PID" 2>/dev/null
-rm -rf "$KISHI_HOME"
+rm -rf "$KI_HOME"
 
 [ "$FAILS" = 0 ] && echo && echo "ALL PASSED" || { echo; echo "$FAILS FAILED"; exit 1; }

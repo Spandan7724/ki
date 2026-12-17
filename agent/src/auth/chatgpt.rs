@@ -25,7 +25,7 @@ pub const RESOURCE: &str = "https://api.openai.com/v1";
 pub const SCOPE: &str = "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct";
 pub const PLAN_SCOPE: &str = "chatgpt.tokens.use.direct";
 pub const DYNAMIC_CLIENT: &str = "dynamic_agent_client";
-pub const AGENT_NAME: &str = "kishi";
+pub const AGENT_NAME: &str = "ki";
 pub const DEFAULT_PORT: u16 = 1455;
 /// Refresh when the access token expires within this many seconds.
 const REFRESH_MARGIN: u64 = 300;
@@ -91,7 +91,7 @@ fn uuid_v4() -> String {
 }
 
 /// The per-machine `ext_agent_host_id`, generated once and kept in
-/// `~/.local/share/kishi/host-id`.
+/// `~/.local/share/ki/host-id`.
 pub fn host_id() -> Result<String> {
     let path = crate::paths::data_dir().join("host-id");
     if let Ok(s) = std::fs::read_to_string(&path)
@@ -172,7 +172,7 @@ pub struct Account {
 
 impl ChatGpt {
     pub fn new(store: Arc<dyn SecretStore>) -> Self {
-        let issuer = std::env::var("KISHI_CHATGPT_ISSUER").unwrap_or_else(|_| ISSUER.to_string());
+        let issuer = std::env::var("KI_CHATGPT_ISSUER").unwrap_or_else(|_| ISSUER.to_string());
         Self::with_issuer(store, &issuer, ISSUER)
     }
 
@@ -427,7 +427,7 @@ impl ChatGpt {
 }
 
 fn bind_loopback() -> Result<TcpListener> {
-    let first = std::env::var("KISHI_CHATGPT_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(DEFAULT_PORT);
+    let first = std::env::var("KI_CHATGPT_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(DEFAULT_PORT);
     for port in [first, first + 1, first + 2, first + 3, first + 4] {
         if let Ok(l) = TcpListener::bind(("127.0.0.1", port)) {
             return Ok(l);

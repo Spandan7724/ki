@@ -1,9 +1,9 @@
 //! Settings and the first-run setup card: the rows, filtering, selection and effort.
 //! Rendering and side effects live in the popup; this is the state.
 
-use kishi_agent::auth::keys::KeySource;
-use kishi_agent::models::{self, ProviderModels};
-use kishi_agent::providers::{Auth, ProviderDef};
+use ki_agent::auth::keys::KeySource;
+use ki_agent::models::{self, ProviderModels};
+use ki_agent::providers::{Auth, ProviderDef};
 
 use crate::config::Config;
 
@@ -394,7 +394,7 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kishi_agent::providers::ModelInfo;
+    use ki_agent::providers::ModelInfo;
 
     fn p(id: &str, name: &str, cred: bool, efforts: &[&str]) -> ProviderInfo {
         ProviderInfo {

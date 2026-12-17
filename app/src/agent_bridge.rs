@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use futures::StreamExt;
 use gpui::{App, Global, WindowHandle};
-use kishi_agent::{Agent, AgentCommand, AgentEvent, Registry, SessionId};
+use ki_agent::{Agent, AgentCommand, AgentEvent, Registry, SessionId};
 
 use crate::config::Config;
 use crate::ui::popup::Popup;

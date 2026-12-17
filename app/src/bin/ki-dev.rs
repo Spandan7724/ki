@@ -1,17 +1,17 @@
 //! Commands for tests, the eval and troubleshooting from a source checkout. Not installed:
 //!
-//!   kishi-dev daemon                 run the app (like the login service does)
-//!   kishi-dev toggle | show | hide | quit
-//!   kishi-dev dev [TEXT]             open one popup with TEXT as the selection
-//!   kishi-dev ask [--selection T] [--root DIR | --recent DIR] [--model P/M] [--effort E] [--script F] QUESTION
-//!   kishi-dev models [PROVIDER]
-//!   kishi-dev autostart [on|off]
-//!   kishi-dev uninstall
+//!   ki-dev daemon                 run the app (like the login service does)
+//!   ki-dev toggle | show | hide | quit
+//!   ki-dev dev [TEXT]             open one popup with TEXT as the selection
+//!   ki-dev ask [--selection T] [--root DIR | --recent DIR] [--model P/M] [--effort E] [--script F] QUESTION
+//!   ki-dev models [PROVIDER]
+//!   ki-dev autostart [on|off]
+//!   ki-dev uninstall
 
-use kishi::{cli, ipc, platform};
+use ki::{cli, ipc, platform};
 
 fn fail(e: impl std::fmt::Display) -> ! {
-    eprintln!("kishi-dev: {e:#}");
+    eprintln!("ki-dev: {e:#}");
     std::process::exit(1);
 }
 
@@ -20,8 +20,8 @@ fn main() {
     let command = args.first().map(String::as_str).unwrap_or("");
     let rest = args.get(1..).unwrap_or_default();
     match command {
-        "daemon" => kishi::run_daemon(),
-        "dev" => kishi::run_dev(rest.first().cloned()),
+        "daemon" => ki::run_daemon(),
+        "dev" => ki::run_dev(rest.first().cloned()),
         "ask" => cli::ask(rest).unwrap_or_else(|e| fail(format!("{e:#}"))),
         "models" => cli::models(rest).unwrap_or_else(|e| fail(format!("{e:#}"))),
         "toggle" | "show" => ipc::send_starting(command).unwrap_or_else(|e| fail(format!("{e:#}"))),
@@ -44,7 +44,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "usage: kishi-dev daemon | toggle | show | hide | quit | dev [TEXT] | ask … | models [PROVIDER] | autostart [on|off] | uninstall"
+                "usage: ki-dev daemon | toggle | show | hide | quit | dev [TEXT] | ask … | models [PROVIDER] | autostart [on|off] | uninstall"
             );
             std::process::exit(2);
         }

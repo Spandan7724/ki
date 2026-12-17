@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Helpers for driving kishi on the live desktop safely: every test opens a throwaway
+# Helpers for driving ki on the live desktop safely: every test opens a throwaway
 # Chrome window first, so a stray keystroke lands in its textarea, never in a real app.
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
-BIN=${KISHI_BIN:-$ROOT/target/release/kishi}
+BIN=${KI_BIN:-$ROOT/target/release/ki}
 # Test hooks (dev, show, hide, quit, …); the shipped binary has no command line.
-DEV=$ROOT/target/release/kishi-dev
-SHOTS=${SHOTS:-/tmp/kishi-work/shots}
+DEV=$ROOT/target/release/ki-dev
+SHOTS=${SHOTS:-/tmp/ki-work/shots}
 mkdir -p "$SHOTS"
 CLICK=$ROOT/target/release/click-tool
 [ -x "$CLICK" ] || cargo build --quiet --release -p click-tool --manifest-path "$ROOT/Cargo.toml"
@@ -18,14 +18,14 @@ import json,sys
 for v in json.load(sys.stdin).values():
   for lvl in v["levels"].values():
     for s in lvl:
-      if s.get("namespace")=="kishi": print("%d,%d %dx%d" % (s["x"], s["y"], s["w"], s["h"]))'; }
+      if s.get("namespace")=="ki": print("%d,%d %dx%d" % (s["x"], s["y"], s["w"], s["h"]))'; }
 layer_up() { [ -n "$(layer_geom)" ]; }
 focus() { hyprctl eval "hl.dispatch(hl.dsp.focus({ window = \"address:$1\" }))" >/dev/null; }
 
 CLIP_SAVED=$(mktemp); wl-paste --no-newline >"$CLIP_SAVED" 2>/dev/null; CLIP_OK=$?
-PROFILE=$(mktemp -d /tmp/kishi-ui-profile.XXXX)
+PROFILE=$(mktemp -d /tmp/ki-ui-profile.XXXX)
 cleanup() {
-  pkill -f "kishi-ui-dev-marker" 2>/dev/null
+  pkill -f "ki-ui-dev-marker" 2>/dev/null
   [ -n "${DEV_PID:-}" ] && kill "$DEV_PID" 2>/dev/null
   [ -n "${CHROME_PID:-}" ] && kill "$CHROME_PID" 2>/dev/null; sleep 0.3
   [ "$CLIP_OK" = 0 ] && wl-copy <"$CLIP_SAVED" >/dev/null 2>&1

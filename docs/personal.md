@@ -1,1 +1,1 @@
-To rebuild later, run ./install.sh from ~/code/kishi.
+To rebuild later, run ./install.sh from ~/code/ki.

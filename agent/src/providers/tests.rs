@@ -156,7 +156,7 @@ fn tools() -> Vec<crate::message::ToolSpec> {
 }
 
 fn req<'a>(history: &'a [Item], tools: &'a [crate::message::ToolSpec], effort: Option<&'a str>) -> TurnRequest<'a> {
-    TurnRequest { model: "m-1", effort, system: crate::prompt::SYSTEM, history, tools, session_key: "kishi-sess" }
+    TurnRequest { model: "m-1", effort, system: crate::prompt::SYSTEM, history, tools, session_key: "ki-sess" }
 }
 
 fn provider(id: &str) -> HttpProvider {
@@ -240,7 +240,7 @@ fn chat_bodies_and_quirks() {
     // OpenCode Go: session header, documented base
     let (h, b) = body_of(&provider("opencode-go"), &req(&hist, &t, None));
     assert_eq!(h.url, "https://opencode.ai/inference/go/v1/chat/completions");
-    assert_eq!(header(&h, "x-opencode-session"), Some("kishi-sess"));
+    assert_eq!(header(&h, "x-opencode-session"), Some("ki-sess"));
     assert_eq!(b["stream_options"], json!({"include_usage": true}));
     assert_eq!(b["messages"][0]["role"], "system");
     // Inception: its own efforts, never diffusing, no parallel_tool_calls
@@ -390,7 +390,7 @@ fn chat_sse(text: &str, tool: Option<(&str, &str)>) -> String {
 }
 
 fn setup(server: &MockServer) -> Arc<Registry> {
-    unsafe { std::env::set_var("KISHI_HTTP_BACKOFF_MS", "5") };
+    unsafe { std::env::set_var("KI_HTTP_BACKOFF_MS", "5") };
     let reg = Registry::new(Arc::new(MemoryStore::default()), &[], Box::new(|_| None));
     reg.set_custom(CustomProvider {
         id: "mock".into(),
